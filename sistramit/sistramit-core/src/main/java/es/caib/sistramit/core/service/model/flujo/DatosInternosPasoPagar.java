@@ -1,6 +1,7 @@
 package es.caib.sistramit.core.service.model.flujo;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import es.caib.sistramit.core.api.model.flujo.DatosSesionPago;
@@ -17,16 +18,19 @@ import es.caib.sistramit.core.api.model.flujo.types.TypePaso;
 public final class DatosInternosPasoPagar extends DatosInternosPasoReferencia {
 
     /**
-     * Cacheo de los datos de cálculo de los pagos. Estos datos provendrán de
-     * los scripts.
+     * Cacheo de los datos de cálculo de los pagos. Estos datos provendrán de los scripts.
      */
     private final Map<String, DatosCalculoPago> datosPagos = new HashMap<>();
 
     /**
-     * Cacheo de los datos de las sesiones de pago. Estos datos provendrán de
-     * las acciones de pagar.
+     * Cacheo de los datos de las sesiones de pago. Estos datos provendrán de las acciones de pagar.
      */
     private final Map<String, DatosSesionPago> sesionesPagos = new HashMap<>();
+
+    /**
+     * Intentos de pago anteriores.
+     */
+    private final Map<String, List<String>> intentosPagosAnteriores = new HashMap<>();
 
     /**
      * Constructor.
@@ -101,5 +105,40 @@ public final class DatosInternosPasoPagar extends DatosInternosPasoReferencia {
         if (sesionesPagos.containsKey(idPago)) {
             sesionesPagos.remove(idPago);
         }
+    }
+
+    /**
+     * Recupera los intentos de pago anteriores para un id de pago.
+     *
+     * @param idPago
+     *            Parámetro id pago
+     * @return Lista de intentos de pago anteriores
+     */
+    public List<String> getIntentosPagosAnteriores(final String idPago) {
+        return intentosPagosAnteriores.get(idPago);
+    }
+
+    /**
+     * Añade un intento de pago anterior para un id de pago.
+     *
+     * @param idPago
+     *            Parámetro id pago
+     * @param intentoPago
+     *            Intento de pago
+     */
+    public void addIntentoPagoAnterior(final String idPago, final String intentoPago) {
+        intentosPagosAnteriores.computeIfAbsent(idPago, k -> new java.util.ArrayList<>()).add(intentoPago);
+    }
+
+    /**
+     * Establece los intentos de pago anteriores para un id de pago.
+     *
+     * @param idPago
+     *            Parámetro id pago
+     * @param intentosPagosAnteriores
+     *            Lista de intentos de pago anteriores
+     */
+    public void setIntentosPagosAnteriores(final String idPago, final List<String> intentosPagosAnteriores) {
+        this.intentosPagosAnteriores.put(idPago, intentosPagosAnteriores);
     }
 }

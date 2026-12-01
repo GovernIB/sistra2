@@ -498,13 +498,14 @@ public class AsistenteTramitacionController extends TramitacionController {
 		params.addParametroEntrada("idPago", retornoPago.getIdPago());
 		final ResultadoAccionPaso ra = getFlujoTramitacionService().accionPaso(idSesionTramitacion,
 				retornoPago.getIdPaso(), TypeAccionPasoPagar.VERIFICAR_PAGO_PASARELA, params);
-		final PagoVerificacion verificacion = (PagoVerificacion) ra.getParametroRetorno("verificacion");
+		final PagoVerificacion pagoActualVerificacion = (PagoVerificacion) ra.getParametroRetorno("pagoActualVerificacion");
+		final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) ra.getParametroRetorno("pagoAnteriorConfirmado");
 
-		debug("Estado pago: Verificado = " + verificacion.getVerificado() + " - Realizado = "
-				+ verificacion.getRealizado());
+		debug("Estado pago: Verificado = " + pagoActualVerificacion.getVerificado() + " - Realizado = "
+				+ pagoActualVerificacion.getRealizado() + " - pagoAnteriorConfirmado = " + pagoAnteriorConfirmado);
 
 		// En funcion del resultado, mostramos mensaje al usuario
-		final MensajeAsistente ma = generarMensajeValidacionPago(verificacion);
+		final MensajeAsistente ma = generarMensajeValidacionPago(pagoActualVerificacion, pagoAnteriorConfirmado);
 		this.setMensajeAsistente(ma);
 
 		// Redirigimos a carga asistente

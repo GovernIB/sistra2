@@ -1,70 +1,85 @@
-<html>
+<!DOCTYPE html>
+<html lang="es">
 <head>
-	<meta charset=UTF-8>
-	<meta http-equiv="content-type" content="text/html; utf-8">
+	<meta charset="UTF-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
 	<link rel="stylesheet" href="AyudaServlet?css=ayuda" type="text/css" />
 </head>
 <body>
 <h1 class="stgH1">AUDITORÍA DE TRÁMITES</h1>
 <p>
-
 En la pantalla de '<i>Auditoría de Trámites</i>' se pueden consultar los eventos almacenados, pudiendo así determinar las acciones realizadas por un usuario o sobre un trámite en concreto.
 </p>
 
 <h2 class="stgH2">FILTROS DE BÚSQUEDA:</h2>
 <p>
-	<ul>
-		<li><span class="nombreCampo">Clave tramitación:</span> Identificador de la sesión de tramitación. Este identificador es facilitado por el asistente de tramitación al ciudadano cuando se inicia un trámite sin autenticación.</li>
-		<li><span class="nombreCampo">NIF:</span> Número de identificación fiscal del usuario autenticado. Este filtro de búsqueda aplica a tramitaciones autenticadas.  </li>
-		<li><span class="nombreCampo">Área:</span> Área del trámite. Es el área a la que pertenece el trámite.</li>
-		<li><span class="nombreCampo">Cod. Tram. Catálogo.:</span> Código del procedimiento en el catálogo. Este código representa el identificador interno del procedimiento/servicio al que está vinculado el trámite en el catálogo de procedimientos de la entidad.</li>
-		<li><span class="nombreCampo">Nombre:</span> Nombre del usuario autenticado. Este filtro de búsqueda aplica a tramitaciones autenticadas.  </li>
-		<li><span class="nombreCampo">Trámite/Versión:</span> Identificador del trámite de SISTRAGES, código de trámite y su versión correspondiente. Este filtro permite restringir las búsquedas, filtrando por trámite versión.</li>
-		<li><span class="nombreCampo">Evento:</span> Tipo de evento a buscar. Los eventos representan estados posibles por los que pasa la tramitación. (ej.: Inicio del trámite, carga del trámite desde la carpeta, Registro del trámite, ...). </li>
-		<li><span class="nombreCampo">Filtro evento:</span> Botón situado junto al selector de eventos que abre un diálogo para filtrar los resultados por los siguientes eventos: </li>
-		<ul class="detalle">
-			<li><span class="boton">Evento de error:</span> Permite filtrar por el tipo de error y/o por texto de traza. Permite seleccionar uno o varios tipos de error y buscar eventos cuyo detalle contenga un texto específico, facilitando la localización de incidencias concretas en la auditoría. </li>
-			<li><span class="boton">Evento de pago:</span> Permite filtrar por el tipo de método de pago de los siguientes eventos de pago: </li>
-			<ul class="detalle">
-				<li><span>TR_PAE - Pago electrónico verificado</span></li>
-				<li><span>TR_PAN - Pago electrónico no verificado</span></li>
-				<li><span>TR_PAC - Pago cancelado</span></li>
-			</ul>
-			<li><span class="boton">Evento de firma:</span> Permite filtrar por el tipo de método de firma para los siguientes métodos de firma: </li>
-			<ul class="detalle">
-				<li><span>TR_SGO - Fin firma OK</span></li>
-				<li><span>TR_SGX - Fin firma KO</span></li>
-			</ul>
-		</ul>
-		<li><span class="nombreCampo">Tramitado por:</span> Inicialmente precargado con el valor "Todos", este selector permite filtrar por quíén ha iniciado el trámtie, si el ciudadano, el funcinario habilitado o todos. Sólo se podrá seleccionar si se ha activado el uso del modo Funcionario Habilitado en la configuración de la entidad. </li>
-		<li><span class="nombreCampo">Núm. registro:</span> Este selector permite filtrar por el número de registro del trámite. </li>
-		<li><span class="nombreCampo">Cod. SIA.:</span> Código SIA en el catálogo. Este código representa el identificador SIA del procedimiento/servicio al que está vinculado el trámite en el catálogo de procedimientos de la entidad.</li>
-		<li><span class="nombreCampo">Fecha inicio (Desde / Hasta):</span> Los campos “Desde” y “Hasta” permiten acotar la búsqueda a los elementos que cumplan que su fecha de inicio esté entre estos dos valores. Es obligatorio establecer una fecha inicial, y en el caso de no indicar una fecha final, se considerará la fecha actual como fecha final. </li>
-	</ul>
+El panel de búsqueda se estructura en dos niveles: una primera fila visible por defecto (<i>Búsqueda principal</i>), que muestra los filtros principales junto con la botonera de acciones, y una segunda fila desplegable que se puede expandir o contraer para acceder al resto de criterios organizados por agrupaciones.
 </p>
+<ul>
+	<li><span class="nombreCampo">Búsqueda principal (primera fila):</span> Reúne los criterios de filtrado más habituales:
+		<ul class="detalle">
+			<li><span class="nombreCampo">Desde / Hasta:</span> Los campos “Desde” y “Hasta” permiten acotar la búsqueda a los elementos cuya fecha y hora de inicio estén comprendidas entre estos dos valores. Es obligatorio establecer una fecha inicial (“Desde”) y, en caso de no indicar una fecha final (“Hasta”), se considerará la fecha actual como fecha final.</li>
+			<li><span class="nombreCampo">Clave tramitación:</span> Identificador de la sesión de tramitación. Este identificador es facilitado por el asistente de tramitación al ciudadano cuando se inicia un trámite sin autenticación.</li>
+			<li><span class="nombreCampo">Filtro de eventos:</span> Componente que permite aplicar criterios específicos sobre los eventos y errores registrados:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Filtro:</span> Selector desplegable que permite elegir un filtro personalizado definido previamente para reutilizar sus condiciones de búsqueda.</li>
+					<li><span class="boton">Editar:</span> Se habilita al seleccionar un filtro personalizado en el desplegable y permite acceder a su definición para consultar o modificar sus criterios. Permanece deshabilitado cuando no hay ningún filtro personalizado seleccionado.</li>
+					<li><span class="boton">Filtro avanzado:</span> Habilitado cuando no existe un filtro personalizado seleccionado, abre un diálogo que permite configurar condiciones detalladas sobre un evento concreto o sobre eventos de error para la búsqueda actual.</li>
+				</ul>
+			</li>
+		</ul>
+	</li>
+	<li><span class="nombreCampo">Filtros avanzados (segunda fila desplegable):</span> Al expandir el panel mediante el botón situado en la esquina superior derecha de la búsqueda principal, se muestra una segunda fila dividida en tres agrupaciones:
+		<ul class="detalle">
+			<li><span class="nombreCampo">Persona solicitante:</span> Agrupa los criterios asociados al usuario y al modo de inicio del trámite:
+				<ul class="detalle">
+					<li><span class="nombreCampo">NIF:</span> Número de identificación fiscal del usuario autenticado. Este filtro de búsqueda aplica a tramitaciones autenticadas.</li>
+					<li><span class="nombreCampo">Nombre:</span> Nombre del usuario autenticado. Este filtro de búsqueda aplica a tramitaciones autenticadas.</li>
+					<li><span class="nombreCampo">Tramitado por:</span> Inicialmente precargado con el valor “Todos”, este selector permite filtrar por quién ha iniciado el trámite: el ciudadano, el funcionario habilitado o todos. Solo se podrá seleccionar si se ha activado el uso del modo Funcionario Habilitado en la configuración de la entidad.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">Clasificación del trámite:</span> Permite restringir los resultados según la identificación del trámite en SISTRAGES:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Área:</span> Área funcional a la que pertenece el trámite.</li>
+					<li><span class="nombreCampo">Trámite:</span> Identificador o código del trámite de SISTRAGES.</li>
+					<li><span class="nombreCampo">Versión:</span> Versión correspondiente al trámite.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">Identificadores de catálogo y registro:</span> Permite filtrar por las referencias administrativas del procedimiento y del asiento registral:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Cód. trámite catálogo:</span> Código del procedimiento en el catálogo. Este código representa el identificador interno del procedimiento/servicio al que está vinculado el trámite en el catálogo de procedimientos de la entidad.</li>
+					<li><span class="nombreCampo">Cód. SIA:</span> Código SIA en el catálogo. Este código representa el identificador SIA del procedimiento/servicio al que está vinculado el trámite en el catálogo de procedimientos de la entidad.</li>
+					<li><span class="nombreCampo">Núm. registro:</span> Permite filtrar por el número de registro del trámite.</li>
+				</ul>
+			</li>
+		</ul>
+	</li>
+</ul>
 
 <h2 class="stgH2">OPERATIVA:</h2>
-<p>
-	<ul>
-		<li><span class="boton">Buscar:</span> Lanza el proceso de búsqueda en función de los filtros indicados </li>
-		<li><span class="boton">CSV:</span> Este botón permite descargar los datos de la búsqueda actual en un archivo CSV para su posterior análisis </li>
-		<li><span class="boton">Ordenación de resultados:</span> Los resultados de las búsquedas, podrán ser ordenados por columna, pulsando sobre la cabecera de la columna por la que se quiere ordenar. En la primera pulsación se ordenará de manera ascendente, y si se pulsa nuevamente se ordenará de manera descendente.
-	</ul>
-</p>
+<ul>
+	<li><span class="boton">Buscar:</span> Lanza el proceso de búsqueda en función de los filtros indicados (también puede ejecutarse pulsando la tecla <i>Intro</i> desde cualquiera de los campos de entrada del filtro).</li>
+	<li><span class="boton">CSV:</span> Descarga los datos de la búsqueda actual en un archivo CSV. El icono del botón gira mientras se prepara el archivo.</li>
+	<li><span class="boton">Ayuda:</span> Abre la ventana de ayuda contextual de la pantalla.</li>
+	<li><span class="boton">Mostrar / Ocultar filtros avanzados (+ / -):</span> Botón situado en el extremo superior derecho del bloque de búsqueda principal que despliega u oculta la segunda fila de filtros agrupados.</li>
+	<li><span class="boton">Ordenación de resultados:</span> Los resultados de las búsquedas podrán ser ordenados por columna, pulsando sobre la cabecera de la columna por la que se quiere ordenar. En la primera pulsación se ordenará de manera ascendente, y si se pulsa nuevamente se ordenará de manera descendente.</li>
+	<li><span class="boton">Detalle y menú contextual:</span> Haciendo doble clic sobre una fila se accede al detalle del evento. Asimismo, al pulsar con el botón secundario del ratón sobre un registro de la tabla se muestra un menú contextual que permite copiar el valor de la celda, abrir el detalle del evento y, sobre las columnas <i>Clave tramitación</i> o <i>NIF</i>, consultar todos los eventos asociados a dicha sesión o tramitador.</li>
+</ul>
 
 <h2 class="stgH2">CAMPOS:</h2>
-	<p>
-		<ul>
-			<li><span class="nombreCampo">Evento:</span> Tipo de evento</li>
-			<li><span class="nombreCampo">Fecha inicio:</span> Fecha en la que tuvo lugar el evento</li>
-			<li><span class="nombreCampo">Clave tramitación:</span> Identificador de la sesión de tramitación. Si se pulsa con el botón secundario del ratón sobre un dato de esta columna, es posible buscar los eventos asociados</li>
-			<li><span class="nombreCampo">NIF:</span> Número de identificación fiscal del tramitador. Si se pulsa con el botón secundario del ratón sobre un dato de esta columna, es posible buscar los eventos asociados</li>
-			<li><span class="nombreCampo">Trámite:</span> Identificador del trámite de SISTRAGES</li>
-			<li><span class="nombreCampo">Versión:</span> Versión del trámite</li>
-			<li><span class="nombreCampo">Cod. Proc. Cat.:</span> Código del procedimiento en el catálogo</li>
-			<li><span class="nombreCampo">Cód. SIA:</span> Código SIA</li>
-			<li><span class="nombreCampo">Error:</span> Descripción del error. Este campo únicamente tendrá valor en caso de que el evento sea del tipo ERROR-Error</li>
-		</ul>
-	</p>
+<ul>
+	<li><span class="nombreCampo">Evento:</span> Código y descripción del tipo de evento.</li>
+	<li><span class="nombreCampo">Fecha inicio:</span> Fecha y hora en la que tuvo lugar el evento.</li>
+	<li><span class="nombreCampo">Clave tramitación:</span> Identificador de la sesión de tramitación. Si se pulsa con el botón secundario del ratón sobre un dato de esta columna, es posible buscar los eventos asociados.</li>
+	<li><span class="nombreCampo">NIF:</span> Número de identificación fiscal del tramitador. Si se pulsa con el botón secundario del ratón sobre un dato de esta columna, es posible buscar los eventos asociados.</li>
+	<li><span class="nombreCampo">Nombre:</span> Nombre completo del usuario autenticado.</li>
+	<li><span class="nombreCampo">Trámite:</span> Identificador del trámite de SISTRAGES.</li>
+	<li><span class="nombreCampo">Área:</span> Área a la que pertenece el trámite.</li>
+	<li><span class="nombreCampo">Versión:</span> Versión del trámite.</li>
+	<li><span class="nombreCampo">Cód. trámite catálogo:</span> Código del procedimiento en el catálogo.</li>
+	<li><span class="nombreCampo">Cód. SIA:</span> Código SIA del procedimiento.</li>
+	<li><span class="nombreCampo">Descripción:</span> Descripción asociada al evento. En eventos de firma y de pago con detalle, incluye además el método empleado (<i>Método de firma</i> o <i>Método de pago</i>).</li>
+	<li><span class="nombreCampo">Error:</span> Código de error o excepción producida. Este campo únicamente tendrá valor en caso de que el evento sea del tipo <i>ERROR - Error</i>.</li>
+</ul>
 </body>
 </html>

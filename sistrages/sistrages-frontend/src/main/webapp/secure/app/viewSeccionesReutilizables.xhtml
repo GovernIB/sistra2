@@ -222,7 +222,7 @@
 						<p:commandButton value="#{msg['botones.nuevo']}" id="btnNuevo" icon="fa fa-file" actionListener="#{viewSeccionesReutilizables.nuevo()}" process="@this" update="growl" rendered="#{viewSeccionesReutilizables.permiteAlta}" oncomplete="cerrarDialog()">
 							<p:ajax event="dialogReturn" listener="#{viewSeccionesReutilizables.returnDialogo}" update="growl dataTable" oncomplete="setHeight(); ajustarHeaderScroll();"/>
 						</p:commandButton>
-						<p:commandButton id="btnBloquear" value="#{msg['botones.bloquear']}" icon="fa fa-lock" actionListener="#{viewSeccionesReutilizables.bloquear}" process="@this" update="growl @form" rendered="#{viewSeccionesReutilizables.isPermiteBloquear()}" oncomplete="setHeight(); ajustarHeaderScroll();">
+						<p:commandButton id="btnBloquear" value="#{msg['botones.bloquear']}" icon="fa fa-lock" actionListener="#{viewSeccionesReutilizables.bloquear}" process="@this" update="growl dataTable panelBotones cMenuVers cMenuMain" rendered="#{viewSeccionesReutilizables.isPermiteBloquear()}" oncomplete="setHeight(); ajustarHeaderScroll(); if (args &amp;&amp; args.abrirSeccion) triggerDblClick();">
 							<p:confirm header="#{msg['confirm.titulo']}" message="#{msg['viewSeccionesReutilizables.bloquear.aviso']}" icon="fa fa-question-circle fa-3x confirmar_icono"/>
 						</p:commandButton>
 						<p:commandButton id="btnDesploquear" value="#{msg['botones.desbloquear']}" icon="fa fa-unlock" actionListener="#{viewSeccionesReutilizables.desbloquear}" process="@this" update="growl" rendered="#{viewSeccionesReutilizables.isPermiteDesbloquear()}" oncomplete="cerrarDialog()">

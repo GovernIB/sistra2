@@ -19,6 +19,51 @@
 		<h:outputScript library="primefaces-custom" name="calendar_es.js" />
 		<h:outputScript library="primefaces-custom" name="calendar_ca.js" />
 		<style>
+		.ui-dialog[id$="btnResumenDiario_dlg"] .ui-dialog-titlebar {
+			box-sizing: border-box;
+			height: auto !important;
+			min-height: 56px;
+			padding: 8px 36px 8px 12px;
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .ui-dialog-titlebar-close {
+			position: absolute;
+			top: 50%;
+			right: .4em;
+			margin-top: 0;
+			transform: translateY(-50%);
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .ui-dialog-title {
+			font-size: 0;
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .rd-dialog-header-source {
+			display: flex !important;
+			flex-direction: column;
+			gap: 3px;
+			white-space: normal;
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .rd-dialog-header-title {
+			display: block;
+			color: #fff;
+			font-size: 15px;
+			font-weight: 700;
+			line-height: 1.2;
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .rd-dialog-header-description {
+			display: block;
+			color: #f2b8c8;
+			font-size: 12px;
+			line-height: 1.2;
+		}
+
+		.ui-dialog[id$="btnResumenDiario_dlg"] .ui-dialog-content {
+			clear: both;
+		}
+
 		.ui-panelgrid .ui-panelgrid-cell {
 			border-color: #f0f0f0;
 		}
@@ -157,11 +202,18 @@
 			 			<p:commandButton id="btnUmbrales" value="#{msg['botones.umbralesAviso']}" process="@this panelFiltro" style="width: 150px" update="growl" actionListener="#{viewCuadroMando.umbralesAviso}" rendered="#{viewCuadroMando.rolUsuario eq 'HELPDESK'}">
 	          				<p:ajax event="dialogReturn" listener="#{viewCuadroMando.returnDialogoUmbralesAviso}" update="@form:tablaCuadroMando @form:growl"/>
 	        			</p:commandButton>
-		    			<p:commandButton id="btnMail" value="#{msg['botones.mail']}" icon="fa fa-envelope" process="@this" update="growl" actionListener="#{viewCuadroMando.mail}">
-	          				<p:ajax event="dialogReturn" listener="#{viewCuadroMando.returnDialogoEmail}" update="@form:growl"/>
-	          			</p:commandButton>
-						<p:outputLabel value="" />
+					<p:outputPanel layout="block" style="text-align:right;">
+						<p:outputPanel layout="inline">
+							<p:commandButton id="btnResumenDiario" value="#{msg['botones.resumenDiario']}" icon="fa fa-tachometer" process="@this" update="growl" actionListener="#{viewCuadroMando.abrirResumenDiario}">
+								<p:ajax event="dialogReturn" listener="#{viewCuadroMando.returnDialogoResumenDiario}" update="@form:growl" />
+							</p:commandButton>
+							<p:commandButton id="btnMail" value="#{msg['botones.mail']}" icon="fa fa-envelope" process="@this" update="growl" actionListener="#{viewCuadroMando.mail}">
+								<p:ajax event="dialogReturn" listener="#{viewCuadroMando.returnDialogoEmail}" update="@form:growl"/>
+							</p:commandButton>
+						</p:outputPanel>
+						<br />
 						<p:commandButton id="btnHelp" value="#{msg['botones.ayuda']}" icon="fa fa-question-circle" process="@this" update="growl" actionListener="#{viewCuadroMando.ayuda}"/>
+					</p:outputPanel>
 	          	</h:panelGrid>
 
 			</h:panelGrid>

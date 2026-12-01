@@ -516,13 +516,15 @@ public final class ControladorPasoPagar extends ControladorPasoReferenciaImpl {
 			final DocumentoPasoPersistencia pDocumentoPersistencia, final Pago detallePagoPasarela,
 			final VariablesFlujo pVariablesFlujo) {
 
-		// Recuperamos datos sesion de pago y los cacheamos en
-		// datos internos
+		// Recuperamos datos sesion de pago y los cacheamos en datos internos
 		final DatosFicheroPersistencia xmlDatosSesionPago = getDao()
 				.recuperarFicheroPersistencia(pDocumentoPersistencia.getFichero());
 		final DatosSesionPago datosSesionPago = ControladorPasoPagarHelper.getInstance()
 				.fromXML(xmlDatosSesionPago.getContenido());
 		pDipa.addSesionPago(detallePagoPasarela.getId(), datosSesionPago);
+
+		// Recuperamos intentos de pago anterior y los cacheamos en datos internos
+		pDipa.setIntentosPagosAnteriores(detallePagoPasarela.getId(), pDocumentoPersistencia.getPagoIdentificadoresAnteriores());
 
 		// Detalle pago
 		// - Presentacion pago

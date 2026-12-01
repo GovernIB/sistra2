@@ -64,15 +64,14 @@ public class DatosSesionPago implements ModelApi {
 	/** Método pago seleccionado (depende de la pasarela). */
 	private String metodoPagoSeleccionado;
 
-
-	/**
-	 * Indica si se filtran los métodos de pago (lista separada por ; ). Si no se
-	 * establece, se mostarán los activos por defecto.
-	 */
+	/** Indica si se filtran los métodos de pago (lista separada por ; ).
+	 * Si no se establece, se mostarán los activos por defecto. */
 	private String metodosPago;
 
+	/** Identificador del trámite. */
 	private String idTramite;
 
+	/** Versión del trámite. */
 	private int versionTramite;
 
 	/**

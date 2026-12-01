@@ -167,7 +167,8 @@ public class ConfiguracionComponentImpl implements ConfiguracionComponent {
 	 *                      propiedad
 	 * @return valor
 	 */
-	private String getPropiedadGlobal(final TypePropiedadConfiguracion propiedad) {
+	@Override
+	public String getPropiedadGlobal(final TypePropiedadConfiguracion propiedad) {
 		String res = null;
 		final RConfiguracionGlobal configuracionGlobal = recuperarConfiguracionGlobal();
 		if (configuracionGlobal != null && configuracionGlobal.getPropiedades() != null

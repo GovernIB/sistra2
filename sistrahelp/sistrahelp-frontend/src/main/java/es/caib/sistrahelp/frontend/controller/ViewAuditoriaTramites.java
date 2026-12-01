@@ -5,8 +5,11 @@ import es.caib.sistrahelp.core.api.model.Entidad;
 import es.caib.sistrahelp.core.api.model.EventoAuditoriaTramitacion;
 import es.caib.sistrahelp.core.api.model.FiltroAuditoriaTramitacion;
 import es.caib.sistrahelp.core.api.model.comun.Constantes;
+import es.caib.sistrahelp.core.api.model.FiltroEventoAvanzado;
 import es.caib.sistrahelp.core.api.model.types.TypeEvento;
 import es.caib.sistrahelp.core.api.model.types.TypeIniciadoPor;
+import es.caib.sistrahelp.core.api.model.types.TypePropiedadConfiguracion;
+import es.caib.sistrahelp.core.api.service.ConfiguracionService;
 import es.caib.sistrahelp.core.api.service.EventoService;
 import es.caib.sistrahelp.core.api.service.HelpDeskService;
 import es.caib.sistrahelp.frontend.model.DialogResult;
@@ -18,12 +21,19 @@ import es.caib.sistrahelp.frontend.util.UtilJSF;
 import org.apache.commons.lang3.StringUtils;
 import org.primefaces.PrimeFaces;
 import org.primefaces.component.datatable.DataTable;
+import org.primefaces.component.datatable.export.DataTableCSVExporter;
+import org.primefaces.component.export.DataExporter;
 import org.primefaces.event.SelectEvent;
-import org.primefaces.extensions.event.ClipboardSuccessEvent;
+import org.primefaces.model.FilterMeta;
+import org.primefaces.model.SortMeta;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import javax.el.ExpressionFactory;
 import javax.faces.bean.ManagedBean;
 import javax.faces.bean.ViewScoped;
 import javax.faces.context.FacesContext;
+import javax.faces.event.ActionEvent;
 import javax.faces.event.AjaxBehaviorEvent;
 import javax.inject.Inject;
 import java.text.SimpleDateFormat;
@@ -35,7 +45,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * La clase ViewAuditoriaTramites.
@@ -43,6 +52,12 @@ import java.util.stream.Collectors;
 @ManagedBean
 @ViewScoped
 public class ViewAuditoriaTramites extends ViewControllerBase {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ViewAuditoriaTramites.class);
+	private static final int LIMITE_EXPORTACION_CSV_DEFECTO = 100000;
+
+	@Inject
+	private ConfiguracionService configuracionService;
 
 	/**
 	 * helpdesk service.
@@ -118,21 +133,107 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 
 	private boolean comboIniciado;
 
-	// Filtros dialogo errores
-	private boolean checkTipoErrorDE = true;
-	private boolean checkTextoTrazaDE = false;
-	private String erroresSeleccionadosDE;
-	private String filtroTextoTrazaDE;
-    private String filtroTablaErroresDE;
-    private String filtroTablaFirmaDE;
-    private String filtroTablaPagoDE;
+	public void exportarCsv(final ActionEvent event) {
+		final FacesContext context = FacesContext.getCurrentInstance();
+		final List<EventoAuditoriaTramitacion> listaAnterior = listaDatos.getLista();
+		final int firstAnterior = listaDatos.getFirst();
+		int limite = LIMITE_EXPORTACION_CSV_DEFECTO;
+		try {
+			limite = obtenerEntero(configuracionService, TypePropiedadConfiguracion.AUDITORIA_CSV_MAX_REGISTROS,
+					LIMITE_EXPORTACION_CSV_DEFECTO);
+			final DataTable tabla = (DataTable) event.getComponent().findComponent(":form:dataTable");
+			if (tabla == null) {
+				throw new IllegalStateException("No se ha encontrado la tabla de auditoria");
+			}
+			final List<EventoAuditoriaTramitacion> eventos = cargarEventosCsv(listaDatos,
+					tabla.getActiveSortMeta(), tabla.getActiveFilterMeta(), limite);
 
-    private String firmasSeleccionadasDE;
-    private String pagosSeleccionadosDE;
+			final ExpressionFactory factory = context.getApplication().getExpressionFactory();
+			DataExporter.builder()
+					.target(factory.createValueExpression(":form:dataTable", String.class))
+					.type(factory.createValueExpression("csv", String.class))
+					.fileName(factory.createValueExpression("auditoria_tramites", String.class))
+					.encoding(factory.createValueExpression("UTF-8", String.class))
+					.exporter(factory.createValueExpression(new CsvAuditoriaExporter(eventos), Object.class))
+					.build().processAction(event);
+		} catch (LimiteCsvException e) {
+			UtilJSF.showMessageDialog(TypeNivelGravedad.WARNING, "",
+					UtilJSF.getLiteral("viewAuditoriaTramites.csvLimite", new Object[] { limite }));
+		} catch (RuntimeException e) {
+			LOGGER.error("Error al exportar la auditoria a CSV", e);
+			UtilJSF.showMessageDialog(TypeNivelGravedad.ERROR, "",
+					UtilJSF.getLiteral("viewAuditoriaTramites.csvError"));
+		} finally {
+			listaDatos.setLista(listaAnterior);
+			listaDatos.setFirst(firstAnterior);
+		}
+	}
 
-    private TypeEvento eventoFirmaGuardado;
-    private TypeEvento eventoPagoGuardado;
-    private TypeEvento eventoUltimaBusqueda = null;
+	static int obtenerEntero(final ConfiguracionService configuracionService,
+			final TypePropiedadConfiguracion propiedad, final int valorDefecto) {
+		final String valor = configuracionService.obtenerPropiedadConfiguracionSistrages(propiedad);
+		if (StringUtils.isBlank(valor)) {
+			return valorDefecto;
+		}
+		try {
+			return Integer.parseInt(valor.trim());
+		} catch (NumberFormatException e) {
+			LOGGER.warn("Valor entero no valido para {}. Se utiliza el valor por defecto {}",
+					propiedad, valorDefecto);
+			return valorDefecto;
+		}
+	}
+
+	static List<EventoAuditoriaTramitacion> cargarEventosCsv(final EventoAuditoriaTramitacionLazyDataModel model,
+			final Map<String, SortMeta> sortBy, final Map<String, FilterMeta> filterBy, final int limite) {
+		if (limite <= 0 || limite == Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("El limite de exportacion CSV debe ser positivo y menor que Integer.MAX_VALUE");
+		}
+		if (model.getRowCount() > limite) {
+			throw new LimiteCsvException();
+		}
+		final List<EventoAuditoriaTramitacion> eventos =
+				model.load(0, limite + 1, sortBy, filterBy);
+		if (eventos == null) {
+			throw new IllegalStateException("La consulta de auditoria no ha devuelto resultados validos");
+		}
+		if (eventos.size() > limite) {
+			throw new LimiteCsvException();
+		}
+		return eventos;
+	}
+
+	static final class LimiteCsvException extends RuntimeException {
+		private static final long serialVersionUID = 1L;
+	}
+
+	private static final class CsvAuditoriaExporter extends DataTableCSVExporter {
+		private final List<EventoAuditoriaTramitacion> eventos;
+
+		private CsvAuditoriaExporter(final List<EventoAuditoriaTramitacion> eventos) {
+			this.eventos = eventos;
+		}
+
+		@Override
+		protected void exportAll(final FacesContext context, final DataTable tabla) {
+			final EventoAuditoriaTramitacionLazyDataModel model =
+					(EventoAuditoriaTramitacionLazyDataModel) tabla.getValue();
+			final List<EventoAuditoriaTramitacion> datosAnteriores = model.getWrappedData();
+			final int pageSizeAnterior = model.getPageSize();
+			try {
+				model.setPageSize(Math.max(1, eventos.size()));
+				model.setWrappedData(eventos);
+				for (int i = 0; i < eventos.size(); i++) {
+					exportRow(context, tabla, i);
+				}
+			} finally {
+				tabla.setRowIndex(-1);
+				model.setWrappedData(datosAnteriores);
+				model.setPageSize(pageSizeAnterior);
+				model.setRowIndex(-1);
+			}
+		}
+	}
 
 	/**
 	 * Inicializa.
@@ -267,15 +368,6 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 	 * Filtrar.
 	 */
 	public void filtrar() {
-		TypeEvento eventoActual = this.filtros.getEvento();
-
-		if (this.eventoUltimaBusqueda != null && !this.eventoUltimaBusqueda.equals(eventoActual)) {
-			resetFiltroErrores(true);
-		} else {
-			resetFiltroErrores(false);
-		}
-		this.eventoUltimaBusqueda = eventoActual;
-
 		// Normaliza filtro
 		normalizarFiltro();
 
@@ -296,43 +388,6 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 		filtros.setIdProcedimientoCP(StringUtils.trim(filtros.getIdProcedimientoCP()));
 		filtros.setCodSia(filtros.getCodSia());
 	}
-
-    private void resetFiltroErrores(boolean forzarBorrado) {
-    	TypeEvento eventoActual = this.filtros.getEvento();
-    	List<TypeEvento> eventosEspeciales = Arrays.asList(TypeEvento.ERROR, TypeEvento.FIRMA_FIN_OK, TypeEvento.FIRMA_FIN_KO, TypeEvento.PAGO_ELECTRONICO_VERIFICADO, TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO, TypeEvento.PAGO_CANCELADO);
-
-    	if (forzarBorrado || !eventosEspeciales.contains(eventoActual)) {
-
-    		// Limpiarmos ERROR si el evento actual no es Error
-    		if (!TypeEvento.ERROR.equals(eventoActual)) {
-				setCheckTipoErrorDE(false);
-				setCheckTextoTrazaDE(false);
-				setErroresSeleccionadosDE(null);
-				setFiltroTextoTrazaDE(null);
-				filtros.setTiposErrores(null);
-				filtros.setTextoTraza(null);
-				filtroTablaErroresDE = null;
-			}
-
-			// Limpiamos FIRMA si el evento actual no es Firma, o si es una Firma DIFERENTE a la guardada
-			boolean esFirma = TypeEvento.FIRMA_FIN_OK.equals(eventoActual) || TypeEvento.FIRMA_FIN_KO.equals(eventoActual);
-			if (!esFirma || (eventoFirmaGuardado != null && !eventoFirmaGuardado.equals(eventoActual))) {
-				setFirmasSeleccionadasDE(null);
-				filtros.setTiposFirma(null);
-				filtroTablaFirmaDE = null;
-				eventoFirmaGuardado = null;
-			}
-
-			// Limpiamos PAGO si el evento actual no es Pago, o si es un Pago DIFERENTE al guardado
-			boolean esPago = TypeEvento.PAGO_ELECTRONICO_VERIFICADO.equals(eventoActual) || TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO.equals(eventoActual) || TypeEvento.PAGO_CANCELADO.equals(eventoActual);
-			if (!esPago || (eventoPagoGuardado != null && !eventoPagoGuardado.equals(eventoActual))) {
-				setPagosSeleccionadosDE(null);
-				filtros.setTiposPago(null);
-				filtroTablaPagoDE = null;
-				eventoPagoGuardado = null;
-			}
-    	}
-    }
 
 	/** Genera texto a copiar **/
 	public void generarTxt() {
@@ -417,73 +472,20 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 	/**
 	 * Abre dialogo errores
 	 */
-	public void abrirDialogErrores() {
-		Map<String, String> params = new HashMap<>();
+	public void abrirDialogFiltroEvento() {
+		final Map<String, Object> mochila = UtilJSF.getSessionBean().getMochilaDatos();
+		if (filtros.getFiltroEventoAvanzado() != null) {
+			mochila.put(Constantes.CLAVE_MOCHILA_FILTRO_EVENTO_AVANZADO, filtros.getFiltroEventoAvanzado());
+		}
+		mochila.put(Constantes.CLAVE_MOCHILA_FILTRO_AUDITORIA, new FiltroAuditoriaTramitacion(filtros));
 
-		if (this.filtros.getIdSesionTramitacion() != null) params.put("fSesion", this.filtros.getIdSesionTramitacion());
-	    if (this.filtros.getNif() != null) params.put("fNif", this.filtros.getNif());
-	    if (this.filtros.getNombre() != null) params.put("fNombre", this.filtros.getNombre());
-	    if (this.filtros.getIdTramite() != null) params.put("fIdTra", this.filtros.getIdTramite());
-	    if (this.filtros.getVersionTramite() != null) params.put("fVer", String.valueOf(this.filtros.getVersionTramite()));
-	    if (this.filtros.getCodSia() != null) params.put("fSia", this.filtros.getCodSia());
-	    if (this.filtros.getIdProcedimientoCP() != null) params.put("fProc", this.filtros.getIdProcedimientoCP());
-	    if (this.filtros.getListaAreas() != null && !this.filtros.getListaAreas().isEmpty()) {
-	        params.put("fAreas", String.join(",", this.filtros.getListaAreas()));
-	    } else if (this.filtroArea != null && !this.filtroArea.isEmpty()) {
-	        params.put("fArea", this.filtroArea);
-	    }
-	    if (this.filtros.getIniciadoPor() != null) {
-	    	params.put("fIniciadoPor", this.filtros.getIniciadoPor().name());
-	    }
-	    if (this.filtros.getFechaDesde() != null) {
-	    	params.put("fDesde", String.valueOf(this.filtros.getFechaDesde().getTime()));
-	    }
-	    if (this.filtros.getFechaHasta() != null) {
-	    	params.put("fHasta", String.valueOf(this.filtros.getFechaHasta().getTime()));
-	    }
+		final Map<String, String> params = new HashMap<>();
+		params.put("tipoEvento", filtros.getEvento() != null ? filtros.getEvento().name() : "");
 
-	    TypeEvento evento = this.filtros.getEvento();
-	    params.put("tipoEvento", evento != null ? evento.name() : "");
-
-	    if (TypeEvento.ERROR.equals(evento)) {
-	        params.put("eventoPlataforma", Boolean.FALSE.toString());
-	        params.put("checkTipoError", String.valueOf(checkTipoErrorDE));
-	        params.put("checkTextoTraza", String.valueOf(checkTextoTrazaDE));
-	        if (erroresSeleccionadosDE != null) {
-	            params.put("erroresSeleccionadosInit", erroresSeleccionadosDE);
-	        }
-	        if (filtroTextoTrazaDE != null) {
-	            params.put("filtroTextoTraza", filtroTextoTrazaDE);
-	        }
-	        if (filtroTablaErroresDE != null) {
-	            params.put("filtroTablaErrores", filtroTablaErroresDE);
-	        }
-	    }
-	    else if (TypeEvento.FIRMA_FIN_OK.equals(evento) || TypeEvento.FIRMA_FIN_KO.equals(evento)) {
-	        if (evento.equals(eventoFirmaGuardado)) {
-	            if (firmasSeleccionadasDE != null) {
-	                params.put("erroresSeleccionadosInit", firmasSeleccionadasDE);
-	            }
-	            if (filtroTablaFirmaDE != null) {
-	                params.put("filtroTablaErrores", filtroTablaFirmaDE);
-	            }
-	        }
-	    }
-	    else if (TypeEvento.PAGO_ELECTRONICO_VERIFICADO.equals(evento) || TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO.equals(evento) || TypeEvento.PAGO_CANCELADO.equals(evento)) {
-	        if (evento.equals(eventoPagoGuardado)) {
-	            if (pagosSeleccionadosDE != null) {
-	                params.put("erroresSeleccionadosInit", pagosSeleccionadosDE);
-	            }
-	            if (filtroTablaPagoDE != null) {
-	                params.put("filtroTablaErrores", filtroTablaPagoDE);
-	            }
-	        }
-	    }
-
-	    UtilJSF.openDialog(DialogFiltroErrores.class, TypeModoAcceso.CONSULTA, params.isEmpty() ? null : params, true, 650, 662);
+		UtilJSF.openDialog(DialogFiltroEvento.class, TypeModoAcceso.CONSULTA, params, true, 1100, 620);
 	}
 
-    public void onDialogErroresReturn(final SelectEvent event) {
+    public void onDialogFiltroEventoReturn(final SelectEvent event) {
         if (event == null || event.getObject() == null) {
             return;
         }
@@ -491,80 +493,7 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
         if (result.isCanceled()) {
             return;
         }
-        Map<String, Object> valores = (Map<String, Object>) result.getResult();
-        if (valores != null) {
-
-        	String tipoEventoResult = (String) valores.get("tipoEvento");
-        	TypeEvento evento = TypeEvento.valueOf(tipoEventoResult);
-
-        	String textoEscrito = (String) valores.get("filtroTablaErrores");
-
-        	if (TypeEvento.ERROR.equals(evento)) {
-
-        		setCheckTipoErrorDE((boolean) valores.get("checkTipoError"));
-        		setCheckTextoTrazaDE((boolean) valores.get("checkTextoTraza"));
-        		setFiltroTablaErroresDE(textoEscrito);
-
-        		List<String> tiposErrores = (List<String>) valores.get("tiposErrorSeleccionados");
-        		if (tiposErrores == null || tiposErrores.isEmpty()) {
-        			setErroresSeleccionadosDE("");
-        			filtros.setTiposErrores(null);
-        		} else {
-        			setErroresSeleccionadosDE(String.join(";", tiposErrores));
-        			if (checkTipoErrorDE) {
-        				/*if (filtroTablaErroresDE != null && !filtroTablaErroresDE.isEmpty()) {
-        					Pattern pattern = Pattern.compile(filtroTablaErroresDE, Pattern.CASE_INSENSITIVE);
-        					tiposErrores = tiposErrores.stream()
-        							.filter(te -> pattern.matcher(te).find())
-        							.collect(Collectors.toList());
-        				}*/
-        				filtros.setTiposErrores(tiposErrores);
-        			} else {
-        				filtros.setTiposErrores(null);
-        			}
-        		}
-
-        		String filtroTextoTraza = (String) valores.get("filtroTextoTraza");
-        		if (filtroTextoTraza != null) {
-        			setFiltroTextoTrazaDE(filtroTextoTraza);
-        			if (filtroTextoTraza.isEmpty() || !checkTextoTrazaDE) {
-        				filtros.setTextoTraza(null);
-        			} else {
-        				filtros.setTextoTraza(filtroTextoTraza);
-        			}
-        		}
-        	}
-
-        	else if (TypeEvento.FIRMA_FIN_OK.equals(evento) || TypeEvento.FIRMA_FIN_KO.equals(evento)) {
-        		setFiltroTablaFirmaDE(textoEscrito);
-        		eventoFirmaGuardado = evento;
-
-        		List<String> firmas = (List<String>) valores.get("tiposErrorSeleccionados");
-        		if (firmas != null && !firmas.isEmpty()) {
-        			setFirmasSeleccionadasDE(String.join(";", firmas));
-        			filtros.setTiposFirma(firmas);
-        		} else {
-        			setFirmasSeleccionadasDE(null);
-        			filtros.setTiposFirma(null);
-        		}
-        	}
-
-        	else if (TypeEvento.PAGO_ELECTRONICO_VERIFICADO.equals(evento) || TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO.equals(evento) || TypeEvento.PAGO_CANCELADO.equals(evento)) {
-        		setFiltroTablaPagoDE(textoEscrito);
-        		eventoPagoGuardado = evento;
-
-        		List<String> pagos = (List<String>) valores.get("tiposErrorSeleccionados");
-        		if (pagos != null && !pagos.isEmpty()) {
-        			setPagosSeleccionadosDE(String.join(";", pagos));
-        			filtros.setTiposPago(pagos);
-        		} else {
-        			setPagosSeleccionadosDE(null);
-        			filtros.setTiposPago(null);
-        		}
-        	}
-
-
-        }
+        filtros.setFiltroEventoAvanzado((FiltroEventoAvanzado) result.getResult());
 		PrimeFaces.current().executeScript("document.getElementById('form:btnBuscar').click()");
     }
 
@@ -587,7 +516,6 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 
     /**
      * Traduce siglas de pago y normaliza firmas para la tabla de resultados.
-     * Sigue la misma lógica que dialogFiltroErrores.
      */
     public String obtenerEtiquetaPropiedad(String key, String valor) {
         if (valor == null || key == null) return "";
@@ -718,6 +646,7 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 
 	public void cambioTipoEvento(){
 		comboIniciado = entidad != null && entidad.isModoFuncionarioHabilitado();
+		filtros.setFiltroEventoAvanzado(null);
 
 	}
 
@@ -1102,100 +1031,5 @@ public class ViewAuditoriaTramites extends ViewControllerBase {
 	public void setComboIniciado(boolean comboIniciado) {
 		this.comboIniciado = comboIniciado;
 	}
-
-	public boolean isCheckTipoErrorDE() {
-		return checkTipoErrorDE;
-	}
-
-	public void setCheckTipoErrorDE(boolean checkTipoErrorDE) {
-		this.checkTipoErrorDE = checkTipoErrorDE;
-	}
-
-	public boolean isCheckTextoTrazaDE() {
-		return checkTextoTrazaDE;
-	}
-
-	public void setCheckTextoTrazaDE(boolean checkTextoTrazaDE) {
-		this.checkTextoTrazaDE = checkTextoTrazaDE;
-	}
-
-	public String getErroresSeleccionadosDE() {
-		return erroresSeleccionadosDE;
-	}
-
-	public void setErroresSeleccionadosDE(String erroresSeleccionadosDE) {
-		this.erroresSeleccionadosDE = erroresSeleccionadosDE;
-	}
-
-	public String getFiltroTextoTrazaDE() {
-		return filtroTextoTrazaDE;
-	}
-
-	public void setFiltroTextoTrazaDE(String filtroTextoTrazaDE) {
-		this.filtroTextoTrazaDE = filtroTextoTrazaDE;
-	}
-
-    public String getFiltroTablaErroresDE() {
-        return filtroTablaErroresDE;
-    }
-
-    public void setFiltroTablaErroresDE(String filtroTablaErroresDE) {
-        this.filtroTablaErroresDE = filtroTablaErroresDE;
-    }
-
-	public String getFirmasSeleccionadasDE() {
-		return firmasSeleccionadasDE;
-	}
-
-	public void setFirmasSeleccionadasDE(String firmasSeleccionadasDE) {
-		this.firmasSeleccionadasDE = firmasSeleccionadasDE;
-	}
-
-	public String getPagosSeleccionadosDE() {
-		return pagosSeleccionadosDE;
-	}
-
-	public void setPagosSeleccionadosDE(String pagosSeleccionadosDE) {
-		this.pagosSeleccionadosDE = pagosSeleccionadosDE;
-	}
-
-	public String getFiltroTablaFirmaDE() {
-		return filtroTablaFirmaDE;
-	}
-
-	public void setFiltroTablaFirmaDE(String filtroTablaFirmaDE) {
-		this.filtroTablaFirmaDE = filtroTablaFirmaDE;
-	}
-
-	public String getFiltroTablaPagoDE() {
-		return filtroTablaPagoDE;
-	}
-
-	public void setFiltroTablaPagoDE(String filtroTablaPagoDE) {
-		this.filtroTablaPagoDE = filtroTablaPagoDE;
-	}
-
-	public TypeEvento getEventoPagoGuardado() {
-		return eventoPagoGuardado;
-	}
-
-	public void setEventoPagoGuardado(TypeEvento eventoPagoGuardado) {
-		this.eventoPagoGuardado = eventoPagoGuardado;
-	}
-
-	public TypeEvento getEventoFirmaGuardado() {
-		return eventoFirmaGuardado;
-	}
-
-	public void setEventoFirmaGuardado(TypeEvento eventoFirmaGuardado) {
-		this.eventoFirmaGuardado = eventoFirmaGuardado;
-	}
-
-	public TypeEvento getEventoUltimaBusqueda() {
-		return eventoUltimaBusqueda;
-	}
-
-	public void setEventoUltimaBusqueda(TypeEvento eventoUltimaBusqueda) {
-		this.eventoUltimaBusqueda = eventoUltimaBusqueda;
-	}
 }
+

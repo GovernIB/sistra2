@@ -195,14 +195,9 @@ public class HelpDeskServiceBean implements HelpDeskService {
 
 	@Override
 	@PermitAll
-	public List<String> obtenerListaMetodosFirma(String tipoEvento, Object filtro) {
-		return helpdeskService.obtenerListaMetodosFirma(tipoEvento, filtro);
-	}
-
-	@Override
-	@PermitAll
-	public List<String> obtenerListaMetodosPago(String tipoEvento, Object filtro) {
-		return helpdeskService.obtenerListaMetodosPago(tipoEvento, filtro);
+	public List<String> listarValoresFiltroEvento(String tipoEvento, String tipoDato, String clavePropiedad,
+			Object filtro) {
+		return helpdeskService.listarValoresFiltroEvento(tipoEvento, tipoDato, clavePropiedad, filtro);
 	}
 
 }

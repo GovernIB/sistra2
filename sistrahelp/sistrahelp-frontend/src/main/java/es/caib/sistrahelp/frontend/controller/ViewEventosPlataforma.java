@@ -18,6 +18,7 @@ import org.primefaces.model.LazyDataModel;
 import es.caib.sistrahelp.core.api.model.Area;
 import es.caib.sistrahelp.core.api.model.EventoAuditoriaTramitacion;
 import es.caib.sistrahelp.core.api.model.FiltroAuditoriaTramitacion;
+import es.caib.sistrahelp.core.api.model.FiltroEventoAvanzado;
 import es.caib.sistrahelp.core.api.model.comun.Constantes;
 import es.caib.sistrahelp.core.api.service.HelpDeskService;
 import es.caib.sistrahelp.frontend.model.EventoAuditoriaTramitacionLazyDataModel;
@@ -59,13 +60,6 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 	 */
 	private FiltroAuditoriaTramitacion filtros;
 
-	// Campos dialogo errores
-	private boolean checkTipoErrorDE = true;
-	private boolean checkTextoTrazaDE = false;
-	private String erroresSeleccionadosDE;
-	private String filtroTextoTrazaDE;
-	private String filtroTablaErroresDE;
-
 	/**
 	 * Inicializa.
 	 */
@@ -86,9 +80,6 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 	 * Filtrar.
 	 */
 	public void filtrar() {
-		// Resetear filtro errores
-		resetFiltroErrores();
-
 		// Normaliza filtro
 		normalizarFiltro();
 
@@ -101,17 +92,6 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 		filtros.setNif(StringUtils.trim(filtros.getNif()));
 		filtros.setIdTramite(StringUtils.trim(filtros.getIdTramite()));
 		filtros.setIdProcedimientoCP(StringUtils.trim(filtros.getIdProcedimientoCP()));
-	}
-
-	private void resetFiltroErrores() {
-		if ( !TypeEvento.ERROR.equals(this.filtros.getEvento()) ) {
-			setCheckTipoErrorDE(true);
-			setCheckTextoTrazaDE(false);
-			filtros.setTiposErrores(null);
-			filtros.setTextoTraza(null);
-			setErroresSeleccionadosDE(null);
-			setFiltroTextoTrazaDE(null);
-		}
 	}
 
 	/**
@@ -159,36 +139,22 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 	}
 
 	/**
-	 * Abre dialogo errores
+	 * Abre el dialogo de filtro de evento (mismo que auditoria) en modo plataforma.
 	 */
-	public void abrirDialogErrores() {
-		Map<String, String> params = new HashMap<>();
-		if (this.filtros.getIdSesionTramitacion() != null) params.put("fSesion", this.filtros.getIdSesionTramitacion());
-		if (this.filtros.getNif() != null) params.put("fNif", this.filtros.getNif());
-		if (this.filtros.getNombre() != null) params.put("fNombre", this.filtros.getNombre());
-		if (this.filtros.getIdTramite() != null) params.put("fIdTra", this.filtros.getIdTramite());
-		if (this.filtros.getVersionTramite() != null) params.put("fVer", String.valueOf(this.filtros.getVersionTramite()));
-		if (this.filtros.getCodSia() != null) params.put("fSia", this.filtros.getCodSia());
-		if (this.filtros.getIdProcedimientoCP() != null) params.put("fProc", this.filtros.getIdProcedimientoCP());
-		if (this.filtros.getFechaDesde() != null) params.put("fDesde", String.valueOf(this.filtros.getFechaDesde().getTime()));
-		if (this.filtros.getFechaHasta() != null) params.put("fHasta", String.valueOf(this.filtros.getFechaHasta().getTime()));
-		params.put("tipoEvento", TypeEvento.ERROR.name());
-		params.put("eventoPlataforma", Boolean.TRUE.toString());
-		params.put("checkTipoError", String.valueOf(checkTipoErrorDE));
-		params.put("checkTextoTraza", String.valueOf(checkTextoTrazaDE));
-		if (erroresSeleccionadosDE != null) {
-			params.put("erroresSeleccionadosInit", erroresSeleccionadosDE);
+	public void abrirDialogFiltroEvento() {
+		final Map<String, Object> mochila = UtilJSF.getSessionBean().getMochilaDatos();
+		if (filtros.getFiltroEventoAvanzado() != null) {
+			mochila.put(Constantes.CLAVE_MOCHILA_FILTRO_EVENTO_AVANZADO, filtros.getFiltroEventoAvanzado());
 		}
-		if (filtroTextoTrazaDE != null) {
-			params.put("filtroTextoTraza", filtroTextoTrazaDE);
-		}
-		if (filtroTablaErroresDE != null) {
-			params.put("filtroTablaErrores", filtroTablaErroresDE);
-		}
-		UtilJSF.openDialog(DialogFiltroErrores.class, TypeModoAcceso.CONSULTA, params.isEmpty() ? null : params, true, 650, 662);
+		mochila.put(Constantes.CLAVE_MOCHILA_FILTRO_AUDITORIA, new FiltroAuditoriaTramitacion(filtros));
+
+		UtilJSF.openDialog(DialogFiltroEvento.class, TypeModoAcceso.CONSULTA, null, true, 1100, 620);
 	}
 
-	public void onDialogErroresReturn(final SelectEvent event) {
+	/**
+	 * Recoge el filtro de evento devuelto por el dialogo y lanza la busqueda.
+	 */
+	public void onDialogFiltroEventoReturn(final SelectEvent event) {
 		if (event == null || event.getObject() == null) {
 			return;
 		}
@@ -196,46 +162,7 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 		if (result.isCanceled()) {
 			return;
 		}
-		Map<String, Object> valores = (Map<String, Object>) result.getResult();
-		if (valores != null) {
-			setCheckTipoErrorDE((boolean) valores.get("checkTipoError"));
-			setCheckTextoTrazaDE((boolean) valores.get("checkTextoTraza"));
-			setFiltroTablaErroresDE((String) valores.get("filtroTablaErrores"));
-
-			List<String> tiposErrores = (List<String>) valores.get("tiposErrorSeleccionados");
-			List<String> tiposErroresRaw = tiposErrores != null ? new ArrayList<>(tiposErrores) : null;
-			if (tiposErrores != null) {
-				List<String> tiposErroresNormalizados = new ArrayList<>();
-				for (String tipoError : tiposErrores) {
-					if (tipoError != null && !tipoError.isEmpty()) {
-						tiposErroresNormalizados.add(tipoError);
-					}
-				}
-				tiposErrores = tiposErroresNormalizados;
-			}
-
-			if (tiposErrores == null || tiposErrores.isEmpty()) {
-				setErroresSeleccionadosDE(null);
-				filtros.setTiposErrores(null);
-			} else {
-				setErroresSeleccionadosDE(String.join(";", tiposErrores));
-				if (checkTipoErrorDE) {
-					filtros.setTiposErrores(tiposErrores);
-				} else {
-					filtros.setTiposErrores(null);
-				}
-			}
-
-			String filtroTextoTraza = (String) valores.get("filtroTextoTraza");
-			if (filtroTextoTraza != null) {
-				setFiltroTextoTrazaDE(filtroTextoTraza);
-				if (filtroTextoTraza.isEmpty() || !checkTextoTrazaDE) {
-					filtros.setTextoTraza(null);
-				} else {
-					filtros.setTextoTraza(filtroTextoTraza);
-				}
-			}
-		}
+		filtros.setFiltroEventoAvanzado((FiltroEventoAvanzado) result.getResult());
 		PrimeFaces.current().executeScript("document.getElementById('form:btnBuscar').click()");
 	}
 
@@ -418,43 +345,4 @@ public class ViewEventosPlataforma extends ViewControllerBase {
 		}
 	}
 
-	public boolean isCheckTipoErrorDE() {
-		return checkTipoErrorDE;
-	}
-
-	public void setCheckTipoErrorDE(boolean checkTipoErrorDE) {
-		this.checkTipoErrorDE = checkTipoErrorDE;
-	}
-
-	public boolean isCheckTextoTrazaDE() {
-		return checkTextoTrazaDE;
-	}
-
-	public void setCheckTextoTrazaDE(boolean checkTextoTrazaDE) {
-		this.checkTextoTrazaDE = checkTextoTrazaDE;
-	}
-
-	public String getErroresSeleccionadosDE() {
-		return erroresSeleccionadosDE;
-	}
-
-	public void setErroresSeleccionadosDE(String erroresSeleccionadosDE) {
-		this.erroresSeleccionadosDE = erroresSeleccionadosDE;
-	}
-
-	public String getFiltroTextoTrazaDE() {
-		return filtroTextoTrazaDE;
-	}
-
-	public void setFiltroTextoTrazaDE(String filtroTextoTrazaDE) {
-		this.filtroTextoTrazaDE = filtroTextoTrazaDE;
-	}
-
-	public String getFiltroTablaErroresDE() {
-		return filtroTablaErroresDE;
-	}
-
-	public void setFiltroTablaErroresDE(String filtroTablaErroresDE) {
-		this.filtroTablaErroresDE = filtroTablaErroresDE;
-	}
 }

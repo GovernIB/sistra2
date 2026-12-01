@@ -5,6 +5,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Properties;
 
+import es.caib.paymentib.rest.api.v1.RDatosVerificarPago;
+import es.caib.sistra2.commons.plugins.pago.api.DatosVerificarPago;
 import org.fundaciobit.pluginsib.core.utils.AbstractPluginProperties;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -86,14 +88,35 @@ public class ComponentePagoPaymentIBPlugin extends AbstractPluginProperties impl
 	}
 
 	@Override
-	public EstadoPago verificarPagoElectronico(final String identificador) throws PagoPluginException {
+	public EstadoPago verificarPagoElectronico(final String identificador, final DatosVerificarPago datosVerificarPago) throws PagoPluginException {
 
 		final RestTemplate restTemplate = new RestTemplate();
 
 		restTemplate.getInterceptors().add(new BasicAuthorizationInterceptor(getPropiedad("usr"), getPropiedad("pwd")));
 
-		final REstadoPago resRest = restTemplate
-				.getForObject(getPropiedad("url") + "/verificarPagoElectronico/" + identificador, REstadoPago.class);
+		final REstadoPago resRest;
+		if (datosVerificarPago == null) {
+			// Peticion verificar pago sin datos adicionales
+			resRest = restTemplate.getForObject(
+					getPropiedad("url") + "/verificarPagoElectronico/" + identificador, REstadoPago.class);
+		} else {
+			// Peticion verificar pago con datos adicionales
+			final RDatosVerificarPago rdatosVerificarPago = new RDatosVerificarPago();
+			rdatosVerificarPago.setSujetoPasivoNif(datosVerificarPago.getSujetoPasivoNif());
+			rdatosVerificarPago.setSujetoPasivoNombre(datosVerificarPago.getSujetoPasivoNombre());
+			rdatosVerificarPago.setModelo(datosVerificarPago.getModelo());
+			rdatosVerificarPago.setConcepto(datosVerificarPago.getConcepto());
+			rdatosVerificarPago.setTasaId(datosVerificarPago.getTasaId());
+			rdatosVerificarPago.setImporte(datosVerificarPago.getImporte());
+			rdatosVerificarPago.setMultiplicador(datosVerificarPago.getMultiplicador());
+
+			final HttpHeaders headers = new HttpHeaders();
+			headers.setContentType(MediaType.APPLICATION_JSON);
+			final HttpEntity<RDatosVerificarPago> request = new HttpEntity<>(rdatosVerificarPago, headers);
+			resRest = restTemplate.postForObject(
+					getPropiedad("url") + "/verificarPagoElectronicoConDatos/" + identificador,
+					request, REstadoPago.class);
+		}
 
 		final EstadoPago res = new EstadoPago();
 		res.setEstado(TypeEstadoPago.fromString(resRest.getEstado()));
@@ -102,8 +125,8 @@ public class ComponentePagoPaymentIBPlugin extends AbstractPluginProperties impl
 		res.setMetodoPago(resRest.getMetodoPago());
 		res.setCodigoErrorPasarela(resRest.getCodigoErrorPasarela());
 		res.setMensajeErrorPasarela(resRest.getMensajeErrorPasarela());
+		res.setDatosCorrectos(resRest.isDatosCorrectos());
 		return res;
-
 	}
 
 	@Override

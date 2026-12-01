@@ -99,6 +99,14 @@ body{
 /** El icono de cerrar un dialog. **/
 .ui-dialog-titlebar-icon { margin-top:10px;}
 
+.ui-dialog:has(iframe[src*="dialogResumenDiario"]) .ui-dialog-titlebar-close {
+  position: absolute;
+  top: 50%;
+  right: .4em;
+  margin-top: 0;
+  transform: translateY(-50%);
+}
+
 /* color scrollbar*/
 .ui-scrollpanel-drag {border: 1px solid #b0b0b0!important;background: #c0c0c0!important;}
 
@@ -869,6 +877,172 @@ textarea[readonly="readonly"] {
     vertical-align: top;
 }
 
+/* Estilos del panel de filtro de eventos en Auditoria STH */
+body.sth-auditoria-page {
+  height: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body.sth-auditoria-page #mainLayout {
+  display: grid !important;
+  grid-template-rows: 95px minmax(0, 1fr) 60px;
+  inset: 0;
+  position: fixed;
+  height: 100vh !important;
+  overflow: hidden;
+  width: 100%;
+}
+
+body.sth-auditoria-page #header {
+  min-height: 0;
+  overflow: visible;
+}
+
+body.sth-auditoria-page #work {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 0 !important;
+  overflow: hidden !important;
+}
+
+body.sth-auditoria-page #footer {
+  min-height: 0;
+  overflow: visible;
+}
+
+body.sth-auditoria-page #work > form.sth-auditoria-layout {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: 100% !important;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.sth-auditoria-page .sth-tabla-wrap {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: auto !important;
+  min-height: 0;
+}
+
+body.sth-auditoria-page .sth-tabla-wrap > .sth-tabla {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.sth-auditoria .sth-titulo-principal {
+  background: #f5f5f5;
+  border: 1px solid #d7d7d7;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  padding: 6px 10px;
+}
+
+.sth-auditoria .sth-busqueda-principal {
+  padding: 10px 12px 14px;
+}
+
+.sth-auditoria .sth-filtros-avanzados {
+  padding: 10px 12px;
+}
+
+.sth-auditoria .field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.sth-auditoria .field > label {
+  display: inline-block;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.sth-auditoria .sth-panel-evento {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 !important;
+}
+
+.sth-auditoria .sth-panel-evento > .ui-panel-content {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+}
+
+.sth-auditoria .sth-panel-evento > .ui-panel-titlebar {
+  background: #fff1f2 !important;
+  border-color: #ffe4e6 !important;
+  color: #9f1239 !important;
+  font-weight: 700;
+  padding: 7px 10px;
+}
+
+.sth-auditoria .sth-filtro-evento {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.sth-auditoria .sth-filtro-evento .sth-evento-campo {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sth-auditoria .sth-filtro-evento .sth-evento-campo > label {
+  flex-shrink: 0;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.sth-auditoria .sth-filtro-evento .sth-evento-campo .ui-selectonemenu {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 38px;
+  min-width: 0;
+  width: 0 !important;
+}
+
+.sth-auditoria .sth-filtro-evento .ui-button {
+  min-height: 38px;
+}
+
+.sth-auditoria .sth-filtro-evento .ui-button-text {
+  padding-bottom: 9px;
+  padding-top: 9px;
+  white-space: nowrap;
+}
+
+.sth-auditoria .sth-filtro-evento .sth-btn-filtro.ui-button {
+  background: #eff6ff !important;
+  border: 1px solid #93c5fd !important;
+  color: #2563eb !important;
+  font-weight: 700;
+  min-height: 38px;
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .sth-auditoria .sth-filtro-evento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .ui-menuitem > .ui-state-active, .ui-menuitem > .ui-widget-content .ui-state-active, .ui-menuitem > .ui-widget-header .ui-state-active {
     background: none !important;
     border: none !important;
@@ -904,4 +1078,20 @@ Contraste menu cabecera si ratón por encima
     cursor: pointer;
     padding-right: 22px;
     vertical-align: top;
+}
+
+/*** Variables de color de PrimeFlex (el tema custom no las define). **/
+:root{
+  --red-50:#fef2f2;
+  --red-100:#fee2e2;
+  --red-500:#ef4444;
+  --blue-50:#eff6ff;
+  --blue-100:#dbeafe;
+  --blue-500:#3b82f6;
+  --blue-700:#1d4ed8;
+  --surface-card:#ffffff;
+  --surface-section:#f8f9fa;
+  --surface-border:#dee2e6;
+  --border-radius:6px;
+  --surface-500:#6b7280;
 }

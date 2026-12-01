@@ -4,7 +4,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import javax.annotation.Resource;
-import javax.ejb.EJBException;
 import javax.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
@@ -510,16 +509,20 @@ public abstract class TramitacionController {
 	/**
 	 * Genera mensaje para pagos.
 	 *
-	 * @param verificacion
-	 *                         verificacion pago
+	 * @param verificacion           verificacion pago actual
+	 * @param pagoAnteriorConfirmado pago anterior confirmado
 	 * @return mensaje asistente
 	 */
-	protected MensajeAsistente generarMensajeValidacionPago(final PagoVerificacion verificacion) {
+	protected MensajeAsistente generarMensajeValidacionPago(final PagoVerificacion verificacion, TypeSiNo pagoAnteriorConfirmado) {
 
 		TypeRespuestaJSON tipoMensaje;
 		String literalTextoMensaje;
 
-		if (verificacion.getVerificado() == TypeSiNo.NO) {
+		if (pagoAnteriorConfirmado == TypeSiNo.SI) {
+			// Mensaje de que se ha detectado un pago anterior confirmado
+			tipoMensaje = TypeRespuestaJSON.SUCCESS;
+			literalTextoMensaje = "pagoAnteriorConfirmado";
+		} else  if (verificacion.getVerificado() == TypeSiNo.NO) {
 			// Mensaje no se ha podido verificar
 			tipoMensaje = TypeRespuestaJSON.WARNING;
 			literalTextoMensaje = "pagoNoVerificado";

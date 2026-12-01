@@ -12,11 +12,17 @@ import java.util.Date;
 @SuppressWarnings("serial")
 public final class PagoComponentVerificacion implements Serializable {
 
+    /** Idenfiticador pago. */
+    private String identificador;
+
     /** Indica si se ha podido verificar. */
     private boolean verificado;
 
     /** Indica si se ha pagado. */
     private boolean pagado;
+
+    /** Al verificar un pago se puede pasar como parámetros los datos para verificar */
+    private boolean datosCorrectos = true;
 
     /** Indica mensaje de error. */
     private String codigoError;
@@ -35,6 +41,26 @@ public final class PagoComponentVerificacion implements Serializable {
 
     /** Método de pago seleccionado (depende de la pasarela). */
     private String metodoPago;
+
+
+    /**
+     * Método de acceso a identificador.
+     *
+     * @return identificador
+     */
+    public String getIdentificador() {
+        return identificador;
+    }
+
+    /**
+     * Método para establecer identificador.
+     *
+     * @param identificador
+     *            identificador a establecer
+     */
+    public void setIdentificador(String identificador) {
+        this.identificador = identificador;
+    }
 
     /**
      * Método de acceso a verificado.
@@ -183,5 +209,21 @@ public final class PagoComponentVerificacion implements Serializable {
      */
     public String getMetodoPago() {
         return metodoPago;
+    }
+
+    /**
+     * Método para establecer el valor de datosCorrectos.
+     * @param datosCorrectos el valor a establecer
+     */
+    public void setDatosCorrectos(boolean datosCorrectos) {
+        this.datosCorrectos = datosCorrectos;
+    }
+
+    /**
+     * Método para obtener el valor de datosCorrectos.
+     * @return datosCorrectos
+     */
+    public boolean isDatosCorrectos() {
+        return datosCorrectos;
     }
 }

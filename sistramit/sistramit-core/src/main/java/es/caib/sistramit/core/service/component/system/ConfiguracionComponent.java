@@ -30,6 +30,15 @@ public interface ConfiguracionComponent {
 	String obtenerPropiedadConfiguracion(TypePropiedadConfiguracion propiedad);
 
 	/**
+	 * Obtiene una propiedad de la configuración global de STG, sin consultar
+	 * el properties local de STT.
+	 *
+	 * @param propiedad propiedad configuración
+	 * @return valor de la propiedad global, o null si no existe
+	 */
+	String getPropiedadGlobal(TypePropiedadConfiguracion propiedad);
+
+	/**
 	 * Obtiene configuración.
 	 *
 	 * @param propiedad

@@ -32,7 +32,7 @@ public interface IComponentePagoPlugin extends IPlugin {
 	 *            identificador pago
 	 * @return estado pago
 	 */
-	EstadoPago verificarPagoElectronico(final String identificador) throws PagoPluginException;
+	EstadoPago verificarPagoElectronico(final String identificador, final DatosVerificarPago datosVerificarPago) throws PagoPluginException;
 
 	/**
 	 * Obtiene justificante de pago

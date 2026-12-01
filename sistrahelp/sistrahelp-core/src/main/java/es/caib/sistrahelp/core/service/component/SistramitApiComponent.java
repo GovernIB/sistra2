@@ -129,8 +129,10 @@ public interface SistramitApiComponent {
 
 	List<String> listarTiposErrorAuditoria(boolean eventoPlataforma, Object filtro);
 
-	List<String> listarMetodosFirma(String tipoEvento, Object filtro);
-
-	List<String> listarMetodosPago(String tipoEvento, Object filtro);
+	/**
+	 * Lista valores para el filtro de eventos. tipoDato: CODIGO_ERROR,
+	 * CLAVE_PROPIEDAD o VALOR_PROPIEDAD.
+	 */
+	List<String> listarValoresFiltroEvento(String tipoEvento, String tipoDato, String clavePropiedad, Object filtro);
 
 }

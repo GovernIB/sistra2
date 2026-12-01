@@ -112,15 +112,11 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 
 	private String emails;
 
-	private boolean check;
-
 	private Date fDesde;
 
 	private Date fHasta;
 
 	private Date periodo;
-
-	private Date horaEnvioRD;
 
 	private String entidad;
 
@@ -186,6 +182,10 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 
 		if (modo == TypeModoAcceso.ALTA) {
 			data = new Alerta();
+			if (listaEntidad.size() == 1) {
+				entidad = listaEntidad.get(0);
+				valoresArea();
+			}
 
 			try {
 				fDesde = sdf.parse("00:00");
@@ -199,121 +199,105 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 			if (id != null) {
 				data = alertaService.loadAlerta(Long.valueOf(id));
 
+				if (isResumenDiario()) {
+					throw new IllegalStateException(UtilJSF.getLiteral("dialogConfiguracionAlertas.error.resumenDiario"));
+				}
 				setCheckActivo(data.isActivo());
 
-				if (isResumenDiario()) {
-					check = true;
-					data.setIntervaloEvaluacion("");
-					data.setPeriodoEvaluacion(null);
-					data.setEventos(null);
-					fDesde = null;
-					fHasta = null;
-					periodo = null;
-					try {
-						horaEnvioRD = sdf.parse(data.getHoraResumen());
-					} catch (ParseException e) {
-						e.printStackTrace();
+				String grupoAnterior = "1";
+				tipo = data.getTipo();
+				switch(tipo) {
+				case "E":
+					entidad = data.getListaAreas().get(0).split("\\.")[0];
+					break;
+
+				case "A":
+					entidad = data.getListaAreas().get(0).split("\\.")[0];
+					area = data.getListaAreas().get(0).split("\\.")[1];
+					break;
+
+				case "T":
+					entidad = data.getListaAreas().get(0).split("\\.")[0];
+					area = data.getListaAreas().get(0).split("\\.")[1];
+					tramite = data.getTramite();
+					break;
+
+				case "V":
+					entidad = data.getListaAreas().get(0).split("\\.")[0];
+					area = data.getListaAreas().get(0).split("\\.")[1];
+					tramite = data.getTramite();
+					version = data.getVersion();
+					break;
+
+				}
+
+				valoresArea();
+				valoresTramite();
+				valoresVersion();
+
+				condicion="";
+				for (int i=0; i<data.getEventos().size(); i++) {
+					String[] partes = data.getEventos().get(i).split(":");
+					DisparadorAlerta disparador = new DisparadorAlerta();
+					disparador.setId(Integer.parseInt(partes[0]));
+					disparador.setGrupo(Integer.parseInt(partes[1]));
+					disparador.setOpLogicoAND_OR(partes[2]);
+					disparador.setOpLogicoNOT(Boolean.parseBoolean(partes[3]));
+					disparador.setEv(TypeEvento.fromString(partes[4]));
+					disparador.setOperador(partes[5]);
+					disparador.setConcurrencias(Integer.parseInt(partes[6]));
+					disparadores.add(disparador);
+					boolean cambioGrupo = false;
+					String grupo = partes[1];
+					if (i > 0) {
+						if (!grupoAnterior.equals(grupo)) {
+							grupoAnterior = grupo;
+							cambioGrupo = true;
+						}
 					}
-					data.setNombre(UtilJSF.getLiteral("viewConfiguracionAlertas.resumenDiario"));
-				} else {
-					check = false;
-					String grupoAnterior = "1";
-					if (!isResumenDiario()) {
-						tipo = data.getTipo();
-						switch(tipo) {
-						case "E":
-							entidad = data.getListaAreas().get(0).split("\\.")[0];
-							break;
+					String and_or = "";
+					String not = "";
 
-						case "A":
-							entidad = data.getListaAreas().get(0).split("\\.")[0];
-							area = data.getListaAreas().get(0).split("\\.")[1];
-							break;
-
-						case "T":
-							entidad = data.getListaAreas().get(0).split("\\.")[0];
-							area = data.getListaAreas().get(0).split("\\.")[1];
-							tramite = data.getTramite();
-							break;
-
-						case "V":
-							entidad = data.getListaAreas().get(0).split("\\.")[0];
-							area = data.getListaAreas().get(0).split("\\.")[1];
-							tramite = data.getTramite();
-							version = data.getVersion();
-							break;
-
-						}
-
-						valoresArea();
-						valoresTramite();
-						valoresVersion();
-
-					}
-					condicion="";
-					for (int i=0; i<data.getEventos().size(); i++) {
-						String[] partes = data.getEventos().get(i).split(":");
-						DisparadorAlerta disparador = new DisparadorAlerta();
-						disparador.setId(Integer.parseInt(partes[0]));
-						disparador.setGrupo(Integer.parseInt(partes[1]));
-						disparador.setOpLogicoAND_OR(partes[2]);
-						disparador.setOpLogicoNOT(Boolean.parseBoolean(partes[3]));
-						disparador.setEv(TypeEvento.fromString(partes[4]));
-						disparador.setOperador(partes[5]);
-						disparador.setConcurrencias(Integer.parseInt(partes[6]));
-						disparadores.add(disparador);
-						boolean cambioGrupo = false;
-						String grupo = partes[1];
-						if (i > 0) {
-							if (!grupoAnterior.equals(grupo)) {
-								grupoAnterior = grupo;
-								cambioGrupo = true;
-							}
-						}
-						String and_or = "";
-						String not = "";
-
-						if (!partes[2].equals("null")) {
-							if (partes[2].equals("AND")) {
-								and_or = "AND";
-							} else {
-								and_or = "OR";
-							}
-						}
-
-						if (partes[3].equals("false")) {
-							not = "";
+					if (!partes[2].equals("null")) {
+						if (partes[2].equals("AND")) {
+							and_or = "AND";
 						} else {
-							not = " NOT";
+							and_or = "OR";
 						}
+					}
 
-						String evento = UtilJSF.getLiteral("typeEvento."+TypeEvento.fromString(partes[4]));
-						String operador = partes[5];
-						String concurrencia = partes[6];
+					if (partes[3].equals("false")) {
+						not = "";
+					} else {
+						not = " NOT";
+					}
 
-						if (i == 0) {
-							condicion += "(" + not + " " + evento + " " + operador + " " + concurrencia;
-							if (data.getEventos().size() == 1) {
-								condicion += " )";
-							}
+					String evento = UtilJSF.getLiteral("typeEvento."+TypeEvento.fromString(partes[4]));
+					String operador = partes[5];
+					String concurrencia = partes[6];
+
+					if (i == 0) {
+						condicion += "(" + not + " " + evento + " " + operador + " " + concurrencia;
+						if (data.getEventos().size() == 1) {
+							condicion += " )";
+						}
+					} else {
+						if (cambioGrupo) {
+							condicion += " )" + " " + and_or + " " + "(" + not + " " + evento + " " + operador + " " + concurrencia;
 						} else {
-							if (cambioGrupo) {
-								condicion += " )" + " " + and_or + " " + "(" + not + " " + evento + " " + operador + " " + concurrencia;
-							} else {
-								condicion += " " + and_or + " " + not + " " + evento + " " + operador + " " + concurrencia;
-							}
-							if (i == data.getEventos().size() - 1) {
-								condicion += " )";
-							}
+							condicion += " " + and_or + " " + not + " " + evento + " " + operador + " " + concurrencia;
+						}
+						if (i == data.getEventos().size() - 1) {
+							condicion += " )";
 						}
 					}
-					try {
-						fDesde = sdf.parse(data.getIntervaloEvaluacion().split("-")[0]);
-						fHasta = sdf.parse(data.getIntervaloEvaluacion().split("-")[1]);
-						periodo = sdfS.parse(formatSeconds(data.getPeriodoEvaluacion()));
-					} catch (ParseException e) {
-						e.printStackTrace();
-					}
+				}
+				try {
+					fDesde = sdf.parse(data.getIntervaloEvaluacion().split("-")[0]);
+					fHasta = sdf.parse(data.getIntervaloEvaluacion().split("-")[1]);
+					periodo = sdfS.parse(formatSeconds(data.getPeriodoEvaluacion()));
+				} catch (ParseException e) {
+					e.printStackTrace();
 				}
 
 				if(TypeModoAcceso.DUPLICAR.equals(modo)) {
@@ -325,9 +309,7 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 
 			}
 		}
-		if (!isResumenDiario()) {
-			concurrenciasSeleccionado = null;
-		}
+		concurrenciasSeleccionado = null;
 		eventos = eventoService.getTiposEvento(UtilJSF.getSessionBean().getEntidad());
 		opLogicoNOT = false;
 		opLogicoAND_OR.add("AND");
@@ -442,45 +424,6 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 			}
 		}
 		return str;
-	}
-
-	public void hacerResumen() {
-		if (check) {
-			data.setIntervaloEvaluacion("");
-			data.setPeriodoEvaluacion(null);
-			data.setNombre(UtilJSF.getLiteral("viewConfiguracionAlertas.resumenDiario"));
-			SimpleDateFormat sdf = new SimpleDateFormat("HH:mm");
-			if (horaEnvioRD == null) {
-				try {
-					horaEnvioRD = sdf.parse("00:00");
-				} catch (ParseException e) {
-					e.printStackTrace();
-				}
-			}
-			data.setHoraResumen(sdf.format(horaEnvioRD));
-			grupoSeleccionado = null;
-			opLogicoNOT = false;
-			evSeleccionado = null;
-			operadorSeleccionado = null;
-			concurrenciasSeleccionado = null;
-			opLogicoAND_ORSeleccionado = null;
-			disparadores = new ArrayList<DisparadorAlerta>();
-			fDesde = null;
-			fHasta = null;
-			periodo = null;
-		} else {
-			data.setNombre("");
-			concurrenciasSeleccionado = 0;
-		}
-	}
-
-	public boolean noExisteResumen() {
-		Alerta a = aService.loadAlertaByNombre(UtilJSF.getLiteral("viewConfiguracionAlertas.resumenDiario"));
-		if (a != null && a.getCodigo() != data.getCodigo()) {
-			return false;
-		} else {
-			return true;
-		}
 	}
 
 	private boolean existenErroresIniciales() {
@@ -1075,6 +1018,12 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 			return false;
 		}
 
+		if (isResumenDiario()) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING,
+					UtilJSF.getLiteral("dialogConfiguracionAlertas.error.resumenDiario"));
+			return false;
+		}
+
 		if (aService.loadAlertaByNombre(data.getNombre()) != null
 				&& !aService.loadAlertaByNombre(data.getNombre()).getCodigo().equals(data.getCodigo())) {
 			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING,
@@ -1087,87 +1036,68 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 			return false;
 		}
 
-		if (!isResumenDiario()) {
+		if (periodo == null) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.periodo.vacio"));
+			return false;
+		}
 
-			if (periodo == null) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.periodo.vacio"));
-				return false;
-			}
+		SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
+		Date f0 = null;
+		try {
+			f0 = sdfS.parse("00:00");
+		} catch (ParseException e) {
+			e.printStackTrace();
+		}
+		if ((((periodo.getTime() - f0.getTime()) / 1000) / 60) < 5) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.periodo.menor"));
+			return false;
+		}
 
-			SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
-			Date f0 = null;
-			try {
-				f0 = sdfS.parse("00:00");
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
-			if ((((periodo.getTime() - f0.getTime()) / 1000) / 60) < 5) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.periodo.menor"));
-				return false;
-			}
+		if (fDesde == null || fHasta == null) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.vacio"));
+			return false;
+		}
 
-			if (fDesde == null || fHasta == null) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.vacio"));
-				return false;
-			}
+		if (disparadores == null || disparadores.isEmpty()) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.disparadores.vacio"));
+			return false;
+		}
 
-			if (disparadores == null || disparadores.isEmpty()) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.disparadores.vacio"));
-				return false;
-			}
+		if(tipo.equals("E") && (entidad == null || entidad.isEmpty())) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
+			return false;
+		}
 
-			if(tipo.equals("E") && (entidad == null || entidad.isEmpty())) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
-				return false;
-			}
+		if(tipo.equals("A") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()))) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
+			return false;
+		}
 
-			if(tipo.equals("A") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()))) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
-				return false;
-			}
+		if(tipo.equals("T") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()) || (tramite == null || tramite.isEmpty()))) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
+			return false;
+		}
 
-			if(tipo.equals("T") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()) || (tramite == null || tramite.isEmpty()))) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
-				return false;
-			}
-
-			if(tipo.equals("V") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()) || (tramite == null || tramite.isEmpty()) || (version == null))) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
-				return false;
-			}
-		} else {
-			if (horaEnvioRD == null) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.horaEnvioRD.vacio"));
-				return false;
-			}
+		if(tipo.equals("V") && ((entidad == null || entidad.isEmpty()) || (area == null || area.isEmpty()) || (tramite == null || tramite.isEmpty()) || (version == null))) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.combo.ambito.vacio"));
+			return false;
 		}
 
 		for (final String cadena : Arrays.asList(emails.split(";"))) {
-			if (!cadena.matches(
-					"^(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|\"(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21\\x23-\\x5b\\x5d-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])*\")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\\[(?:(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9]))\\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9])|[a-z0-9-]*[a-z0-9]:(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21-\\x5a\\x53-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])+)\\])$")
+			if (!UtilJSF.isEmailValido(cadena)
 					&& cadena != null && !cadena.isEmpty()) {
 				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.email.formato"));
 				return false;
 			}
 		}
 
-		if (!isResumenDiario()) {
-
-			if (((fHasta.getTime() - fDesde.getTime()) / 1000) <= 0) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.antes"));
-				return false;
-			}
-			SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
-			Date f0 = null;
-			try {
-				f0 = sdfS.parse("00:00");
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
-			if (((fHasta.getTime() - fDesde.getTime()) / 1000) <= ((periodo.getTime() - f0.getTime()) / 1000)) {
-				UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.periodo"));
-				return false;
-			}
+		if (((fHasta.getTime() - fDesde.getTime()) / 1000) <= 0) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.antes"));
+			return false;
+		}
+		if (((fHasta.getTime() - fDesde.getTime()) / 1000) <= ((periodo.getTime() - f0.getTime()) / 1000)) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.WARNING, UtilJSF.getLiteral("error.intervalo.periodo"));
+			return false;
 		}
 		return true;
 	}
@@ -1186,7 +1116,7 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 		final TypeModoAcceso acceso = TypeModoAcceso.valueOf(modoAcceso);
 		switch (acceso) {
 		case ALTA:
-		case DUPLICAR:
+		case DUPLICAR: {
 			List<String> eventos = new ArrayList<String>();
 			for (DisparadorAlerta dA : disparadores) {
 				eventos.add(dA.getId() + ":" + dA.getGrupo() + ":" + dA.getOpLogicoAND_OR() + ":" + dA.isOpLogicoNOT() + ":" + dA.getEv().toString() + ":" + dA.getOperador() + ":" + dA.getConcurrencias());
@@ -1200,96 +1130,77 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 
 			data.setIdioma(idioma);
 
-			if (!isResumenDiario()) {
-				data.setFecha(new Date());
-				switch(tipo) {
-				case "E":
-					if(this.entidad!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
-							if(area.getIdentificador().split("\\.")[0].equals(this.entidad)) {
-								lisAreasAux.add(area.getIdentificador());
-							}
+			data.setFecha(new Date());
+			switch(tipo) {
+			case "E":
+				if(this.entidad!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
+						if(area.getIdentificador().split("\\.")[0].equals(this.entidad)) {
+							lisAreasAux.add(area.getIdentificador());
 						}
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(null);
-						data.setVersion(null);
 					}
-					break;
-
-				case "A":
-					if(this.entidad!=null && this.area!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(null);
-						data.setVersion(null);
-					}
-					break;
-
-				case "T":
-					if(this.entidad!=null && this.area!=null && this.tramite!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(this.tramite);
-						data.setVersion(null);
-					}
-					break;
-
-				case "V":
-					if(this.entidad!=null && this.area!=null && this.tramite!=null && this.version!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(this.tramite);
-						data.setVersion(this.version);
-					}
-					break;
-
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(null);
+					data.setVersion(null);
 				}
+				break;
 
-				SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
-				Date f0 = null;
-				try {
-					f0 = sdfS.parse("00:00");
-				} catch (ParseException e) {
-					e.printStackTrace();
+			case "A":
+				if(this.entidad!=null && this.area!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(null);
+					data.setVersion(null);
 				}
-				DateFormat dateFormat = new SimpleDateFormat("HH:mm");
-				String strDateDesd = dateFormat.format(fDesde);
-				String strDateHasta = dateFormat.format(fHasta);
-				data.setIntervaloEvaluacion(strDateDesd + "-" + strDateHasta);
-				data.setPeriodoEvaluacion((int) ((periodo.getTime() - f0.getTime()) / 1000));
-				TypeModoEvaluacionAlerta modoEvaluacionAlerta = modoEvaluacion != null? TypeModoEvaluacionAlerta.fromCodigo(modoEvaluacion) : null;
-				data.setModoEvaluacion(modoEvaluacionAlerta);
+				break;
 
-			} else {
-				DateFormat dateFormat = new SimpleDateFormat("HH:mm");
-				data.setIntervaloEvaluacion(null);
-				data.setPeriodoEvaluacion(null);
-				data.setModoEvaluacion(null);
-				data.setTipo("E");
-				List<String> lisAreasAux = new ArrayList<String>();
-				for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
-						lisAreasAux.add(area.getIdentificador());
-
+			case "T":
+				if(this.entidad!=null && this.area!=null && this.tramite!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(this.tramite);
+					data.setVersion(null);
 				}
-				data.setListaAreas(lisAreasAux);
-				data.setTramite(null);
-				data.setVersion(null);
-				data.setHoraResumen(dateFormat.format(horaEnvioRD));
+				break;
+
+			case "V":
+				if(this.entidad!=null && this.area!=null && this.tramite!=null && this.version!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(this.tramite);
+					data.setVersion(this.version);
+				}
+				break;
 
 			}
+
+			SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
+			Date f0 = null;
+			try {
+				f0 = sdfS.parse("00:00");
+			} catch (ParseException e) {
+				e.printStackTrace();
+			}
+			DateFormat dateFormat = new SimpleDateFormat("HH:mm");
+			String strDateDesd = dateFormat.format(fDesde);
+			String strDateHasta = dateFormat.format(fHasta);
+			data.setIntervaloEvaluacion(strDateDesd + "-" + strDateHasta);
+			data.setPeriodoEvaluacion((int) ((periodo.getTime() - f0.getTime()) / 1000));
+			TypeModoEvaluacionAlerta modoEvaluacionAlerta = modoEvaluacion != null? TypeModoEvaluacionAlerta.fromCodigo(modoEvaluacion) : null;
+			data.setModoEvaluacion(modoEvaluacionAlerta);
+
 			Long codigo = alertaService.addAlerta(data);
 			if (codigo != null) {
 				data.setCodigo(codigo);
 			}
-			if (!isResumenDiario()) {
-				procesoAlertaService.procesarAlertas(data);
-			}
+			procesoAlertaService.procesarAlertas(data);
 			break;
-		case EDICION:
+		}
+		case EDICION: {
 			List<String> eventosE = new ArrayList<String>();
 			for (DisparadorAlerta dA : disparadores) {
 				eventosE.add(dA.getId() + ":" + dA.getGrupo() + ":" + dA.getOpLogicoAND_OR() + ":" + dA.isOpLogicoNOT() + ":" + dA.getEv().toString() + ":" + dA.getOperador() + ":" + dA.getConcurrencias());
@@ -1303,85 +1214,69 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 
 			data.setIdioma(idioma);
 
-			if (!isResumenDiario()) {
-				switch(tipo) {
-				case "E":
-					if(this.entidad!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
-							if(area.getIdentificador().split("\\.")[0].equals(this.entidad)) {
-								lisAreasAux.add(area.getIdentificador());
-							}
+			switch(tipo) {
+			case "E":
+				if(this.entidad!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
+						if(area.getIdentificador().split("\\.")[0].equals(this.entidad)) {
+							lisAreasAux.add(area.getIdentificador());
 						}
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(null);
-						data.setVersion(null);
 					}
-					break;
-
-				case "A":
-					if(this.entidad!=null && this.area!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(null);
-						data.setVersion(null);
-					}
-					break;
-
-				case "T":
-					if(this.entidad!=null && this.area!=null && this.tramite!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(this.tramite);
-						data.setVersion(null);
-					}
-					break;
-
-				case "V":
-					if(this.entidad!=null && this.area!=null && this.tramite!=null && this.version!=null) {
-						List<String> lisAreasAux = new ArrayList<String>();
-						lisAreasAux.add(this.entidad+"."+this.area);
-						data.setListaAreas(lisAreasAux);
-						data.setTramite(this.tramite);
-						data.setVersion(this.version);
-					}
-					break;
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(null);
+					data.setVersion(null);
 				}
-				SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
-				Date f0 = null;
-				try {
-					f0 = sdfS.parse("00:00");
-				} catch (ParseException e) {
-					e.printStackTrace();
-				}
-				DateFormat dateFormat = new SimpleDateFormat("HH:mm");
-				String strDateDesd = dateFormat.format(fDesde);
-				String strDateHasta = dateFormat.format(fHasta);
-				data.setIntervaloEvaluacion(strDateDesd + "-" + strDateHasta);
-				data.setPeriodoEvaluacion((int) ((periodo.getTime() - f0.getTime()) / 1000));
-				TypeModoEvaluacionAlerta modoEvaluacionAlerta = modoEvaluacion != null? TypeModoEvaluacionAlerta.fromCodigo(modoEvaluacion) : null;
-				data.setModoEvaluacion(modoEvaluacionAlerta);
+				break;
 
-			} else {
-				DateFormat dateFormat = new SimpleDateFormat("HH:mm");
-				data.setIntervaloEvaluacion(null);
-				data.setPeriodoEvaluacion(null);
-				data.setModoEvaluacion(null);
-				data.setTipo("E");
-				List<String> lisAreasAux = new ArrayList<String>();
-				for (Area area : UtilJSF.getSessionBean().getListaAreasEntidad()) {
-						lisAreasAux.add(area.getIdentificador());
+			case "A":
+				if(this.entidad!=null && this.area!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(null);
+					data.setVersion(null);
 				}
-				data.setListaAreas(lisAreasAux);
-				data.setTramite(null);
-				data.setVersion(null);
-				data.setHoraResumen(dateFormat.format(horaEnvioRD));
+				break;
+
+			case "T":
+				if(this.entidad!=null && this.area!=null && this.tramite!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(this.tramite);
+					data.setVersion(null);
+				}
+				break;
+
+			case "V":
+				if(this.entidad!=null && this.area!=null && this.tramite!=null && this.version!=null) {
+					List<String> lisAreasAux = new ArrayList<String>();
+					lisAreasAux.add(this.entidad+"."+this.area);
+					data.setListaAreas(lisAreasAux);
+					data.setTramite(this.tramite);
+					data.setVersion(this.version);
+				}
+				break;
 			}
+			SimpleDateFormat sdfS = new SimpleDateFormat("HH:mm");
+			Date f0 = null;
+			try {
+				f0 = sdfS.parse("00:00");
+			} catch (ParseException e) {
+				e.printStackTrace();
+			}
+			DateFormat dateFormat = new SimpleDateFormat("HH:mm");
+			String strDateDesd = dateFormat.format(fDesde);
+			String strDateHasta = dateFormat.format(fHasta);
+			data.setIntervaloEvaluacion(strDateDesd + "-" + strDateHasta);
+			data.setPeriodoEvaluacion((int) ((periodo.getTime() - f0.getTime()) / 1000));
+			TypeModoEvaluacionAlerta modoEvaluacionAlerta = modoEvaluacion != null? TypeModoEvaluacionAlerta.fromCodigo(modoEvaluacion) : null;
+			data.setModoEvaluacion(modoEvaluacionAlerta);
 			alertaService.updateAlerta(data);
 
 			break;
+		}
 		case CONSULTA:
 			// No hay que hacer nada
 			break;
@@ -1420,7 +1315,7 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 		}
 	}
 
-	public boolean isResumenDiario() {
+	private boolean isResumenDiario() {
 		if (data.getNombre() != null) {
 			return data.getNombre().equals("RESUMEN_DIARIO") || data.getNombre().equals("RESUM_DIARI");
 		} else {
@@ -1633,20 +1528,6 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 	 */
 	public final void setEmails(String emails) {
 		this.emails = emails;
-	}
-
-	/**
-	 * @return the check
-	 */
-	public final boolean isCheck() {
-		return check;
-	}
-
-	/**
-	 * @param check the check to set
-	 */
-	public final void setCheck(boolean check) {
-		this.check = check;
 	}
 
 	/**
@@ -1943,20 +1824,6 @@ public class DialogConfiguracionAlertas extends DialogControllerBase {
 	 */
 	public void setCheckActivo(boolean checkActivo) {
 		this.checkActivo = checkActivo;
-	}
-
-	/**
-	 * @return the horaEnvioRD
-	 */
-	public Date getHoraEnvioRD() {
-		return horaEnvioRD;
-	}
-
-	/**
-	 * @param horaEnvioRD the horaEnvioRD to set
-	 */
-	public void setHoraEnvioRD(Date horaEnvioRD) {
-		this.horaEnvioRD = horaEnvioRD;
 	}
 
 	public String getIdioma() {

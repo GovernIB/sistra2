@@ -14,6 +14,8 @@ public enum TypePropiedadConfiguracion {
 	ENTORNO("entorno"),
 	/** Filtro inicial. */
 	FILTRO_INICIAL("filtroInicial"),
+	/** Limite global de exportacion CSV de auditoria; por defecto 100000 registros. */
+	AUDITORIA_CSV_MAX_REGISTROS("sistrahelp.registrosCSV"),
 	/** Hora desde. */
 	HORA_DESDE("horaDesde"),
 	/** Minutos refresco. */

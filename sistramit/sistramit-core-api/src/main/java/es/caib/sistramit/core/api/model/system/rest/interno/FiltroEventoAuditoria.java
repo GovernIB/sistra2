@@ -53,13 +53,9 @@ public class FiltroEventoAuditoria implements Serializable {
 
 	private String rolAcceso;
 
-	private List<String> tiposErrores;
-	private List<String> tiposFirma;
-	private List<String> tiposPago;
-
-	private String textoTraza;
-
 	private String numRegistro;
+
+	private FiltroEventoAvanzado filtroEventoAvanzado;
 
 	public FiltroEventoAuditoria() {
 		super();
@@ -286,22 +282,6 @@ public class FiltroEventoAuditoria implements Serializable {
 		this.tiposEventos = tiposEventos;
 	}
 
-	public List<String> getTiposErrores() {
-		return tiposErrores;
-	}
-
-	public void setTiposErrores(List<String> tiposErrores) {
-		this.tiposErrores = tiposErrores;
-	}
-
-	public String getTextoTraza() {
-		return textoTraza;
-	}
-
-	public void setTextoTraza(String textoTraza) {
-		this.textoTraza = textoTraza;
-	}
-
 	public String getNumRegistro() {
 		return numRegistro;
 	}
@@ -311,19 +291,11 @@ public class FiltroEventoAuditoria implements Serializable {
 	}
 	
 
-	public List<String> getTiposFirma() {
-		return tiposFirma;
+	public FiltroEventoAvanzado getFiltroEventoAvanzado() {
+		return filtroEventoAvanzado;
 	}
 
-	public void setTiposFirma(List<String> tiposFirma) {
-		this.tiposFirma = tiposFirma;
-	}
-
-	public List<String> getTiposPago() {
-		return tiposPago;
-	}
-
-	public void setTiposPago(List<String> tiposPago) {
-		this.tiposPago = tiposPago;
+	public void setFiltroEventoAvanzado(final FiltroEventoAvanzado filtroEventoAvanzado) {
+		this.filtroEventoAvanzado = filtroEventoAvanzado;
 	}
 }

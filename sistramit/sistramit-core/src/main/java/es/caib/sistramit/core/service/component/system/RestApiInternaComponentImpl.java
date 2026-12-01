@@ -1,13 +1,23 @@
 package es.caib.sistramit.core.service.component.system;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.caib.sistramit.core.api.model.flujo.DatosSesionPago;
 import es.caib.sistramit.core.api.model.flujo.types.TypeEstadoDocumento;
@@ -36,6 +46,8 @@ import es.caib.sistramit.core.api.model.system.rest.interno.PagoAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.PerdidaClave;
 import es.caib.sistramit.core.api.model.system.rest.interno.PersistenciaAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.VerificacionPago;
+import es.caib.sistramit.core.api.model.system.types.TypeDatoFiltroEvento;
+import es.caib.sistramit.core.api.model.system.types.TypeEvento;
 import es.caib.sistramit.core.api.model.system.types.TypePropiedadConfiguracion;
 import es.caib.sistramit.core.service.component.flujo.pasos.pagar.ControladorPasoPagarHelper;
 import es.caib.sistramit.core.service.component.integracion.PagoComponent;
@@ -60,6 +72,14 @@ public class RestApiInternaComponentImpl implements RestApiInternaComponent {
 
 	@Autowired
 	private PagoComponent pagoComponent;
+
+	private static final int MAX_VALORES_DEFECTO = 20;
+
+	private static final int MAX_REGISTROS_DEFECTO = 100;
+
+	private static final String CAMPO_PROPIEDADES = "propiedades";
+
+	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@Override
 	public OUTPerdidaClave recuperarClaveTramitacionArea(final FiltroPerdidaClave pFiltroBusqueda) {
@@ -196,8 +216,15 @@ public class RestApiInternaComponentImpl implements RestApiInternaComponent {
 					&& doc.getPagoEstadoIncorrecto() == TypeEstadoPagoIncorrecto.PAGO_INICIADO
 					&& detallePago.getDatos() != null
 					&& TypePresentacion.ELECTRONICA.equals(detallePago.getDatos().getPresentacion())) {
+
+				// Verificamos pago (sin verificar datos adicionales)
 				final PagoComponentVerificacion verificacion = pagoComponent
-						.verificarPagoElectronico(detallePago.getDatos(), true);
+						.verificarPagoElectronico(
+								detallePago.getDatos().getIdentificadorPago(),
+								detallePago.getDatos().getEntidadId(),
+								null,
+								detallePago.getDatos().isSimulado(), true
+						);
 
 				detallePago.setVerificacion(convertVerificacionPago(verificacion));
 			}
@@ -332,18 +359,115 @@ public class RestApiInternaComponentImpl implements RestApiInternaComponent {
 	}
 
 	@Override
-	public List<String> listarMetodosFirma(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-		return restApiDao.listarMetodosFirma(tipoEvento, pFiltro);
+	public List<String> listarValoresFiltroEvento(String tipoEvento, TypeDatoFiltroEvento tipoDato,
+			final String clavePropiedad, final FiltroEventoAuditoria filtroAuditoria) {
+		final TypeEvento evento = TypeEvento.fromString(tipoEvento);
+		if (evento == null) {
+			// Tipo sin eventos generados en Sistramit: no hay valores que listar
+			return new ArrayList<>();
+		}
+		final List<String> valores;
+		switch (tipoDato) {
+		case CODIGO_ERROR:
+			valores = restApiDao.listarTiposErrorAuditoria(false, filtroAuditoria);
+			break;
+		case CLAVE_PROPIEDAD:
+			valores = new ArrayList<>(obtenerClavesEvento(evento, filtroAuditoria));
+			break;
+		case VALOR_PROPIEDAD:
+			valores = obtenerValoresPropiedad(evento, clavePropiedad, filtroAuditoria);
+			break;
+		default:
+			throw new IllegalArgumentException("Tipo de dato no soportado: " + tipoDato);
+		}
+		return valores;
 	}
 
-	@Override
-	public List<String> listarMetodosPago(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-		return restApiDao.listarMetodosPago(tipoEvento, pFiltro);
-	}
 	// ------------------ FUNCIONES INTERNAS ------------------
 
 	/**
-	 * Convert perdida clave.
+	 * Devuelve las claves de propiedades del evento, restringidas a las areas del
+	 * filtro. No se cachean: cada consulta refleja los filtros actuales.
+	 */
+	private Set<String> obtenerClavesEvento(final TypeEvento evento, final FiltroEventoAuditoria filtroAuditoria) {
+		final Set<String> claves = new TreeSet<>();
+		for (final String detalle : listarDetallesEvento(evento, null, filtroAuditoria)) {
+			claves.addAll(extraerPropiedades(detalle).keySet());
+		}
+		return claves;
+	}
+
+	/**
+	 * Devuelve los valores distintos de una propiedad, ordenados y limitados.
+	 * No se cachean porque dependen de los filtros de auditoría.
+	 */
+	private List<String> obtenerValoresPropiedad(final TypeEvento evento, final String clavePropiedad,
+			final FiltroEventoAuditoria filtroAuditoria) {
+		if (clavePropiedad == null || clavePropiedad.trim().isEmpty()) {
+			return new ArrayList<>();
+		}
+		final Set<String> valores = new TreeSet<>();
+		for (final String detalle : listarDetallesEvento(evento, clavePropiedad, filtroAuditoria)) {
+			final String valor = extraerPropiedades(detalle).get(clavePropiedad);
+			if (valor != null) {
+				valores.add(valor);
+			}
+		}
+		final int maxValores = obtenerEntero(TypePropiedadConfiguracion.FILTRO_EVENTO_MAX_VALORES,
+				MAX_VALORES_DEFECTO);
+		return valores.stream().limit(maxValores).collect(Collectors.toList());
+	}
+
+	/**
+	 * Lista los detalles de los eventos del tipo indicado, limitados a los
+	 * registros más recientes según la propiedad FILTRO_EVENTO_MAX_REGISTROS.
+	 */
+	private List<String> listarDetallesEvento(final TypeEvento evento, final String clavePropiedad,
+			final FiltroEventoAuditoria filtroAuditoria) {
+		final int maxRegistros = obtenerEntero(TypePropiedadConfiguracion.FILTRO_EVENTO_MAX_REGISTROS,
+				MAX_REGISTROS_DEFECTO);
+		return restApiDao.listarDetallesEventoAuditoria(Collections.singletonList(evento.toString()), clavePropiedad,
+				filtroAuditoria, maxRegistros);
+	}
+
+	/**
+	 * Extrae las propiedades (clave/valor) de un detalle JSON de LOG_EVEDET.
+	 */
+	private Map<String, String> extraerPropiedades(final String detalle) {
+		final Map<String, String> propiedades = new HashMap<>();
+		if (detalle == null) {
+			return propiedades;
+		}
+		try {
+			final JsonNode raiz = objectMapper.readTree(detalle);
+			final JsonNode nodo = raiz == null ? null : raiz.get(CAMPO_PROPIEDADES);
+			if (nodo != null && nodo.isObject()) {
+				final Iterator<Map.Entry<String, JsonNode>> campos = nodo.fields();
+				while (campos.hasNext()) {
+					final Map.Entry<String, JsonNode> campo = campos.next();
+					propiedades.put(campo.getKey(), campo.getValue().isNull() ? null : campo.getValue().asText());
+				}
+			}
+		} catch (final IOException e) {
+			// Detalle mal formado: se ignora
+		}
+		return propiedades;
+	}
+
+	private int obtenerEntero(final TypePropiedadConfiguracion propiedad, final int valorDefecto) {
+		final String valor = configuracionComponent.getPropiedadGlobal(propiedad);
+		if (valor == null || valor.trim().isEmpty()) {
+			return valorDefecto;
+		}
+		try {
+			return Integer.parseInt(valor.trim());
+		} catch (final NumberFormatException e) {
+			return valorDefecto;
+		}
+	}
+
+	/**
+	 * Convierte pérdida clave fichero a pérdida clave.
 	 *
 	 * @param pPerdidaClaveFichero perdida clave fichero
 	 * @return the perdida clave

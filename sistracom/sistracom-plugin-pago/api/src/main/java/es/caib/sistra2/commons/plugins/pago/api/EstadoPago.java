@@ -22,6 +22,9 @@ public class EstadoPago {
     /** Mensaje error pasarela, opcional en caso de estado desconocido. */
     private String mensajeErrorPasarela;
 
+    /** Al verificar un pago se puede pasar como parámetros los datos para verificar */
+    private boolean datosCorrectos = true;
+
     /**
      * Método de acceso a estado.
      *
@@ -134,5 +137,24 @@ public class EstadoPago {
      */
     public void setMetodoPago(String metodoPago) {
         this.metodoPago = metodoPago;
+    }
+
+    /**
+     * Método de acceso a datosCorrectos.
+     *
+     * @return datosCorrectos
+     */
+    public boolean isDatosCorrectos() {
+        return datosCorrectos;
+    }
+
+    /**
+     * Método para establecer datosCorrectos.
+     *
+     * @param datosCorrectos
+     *            datosCorrectos a establecer
+     */
+    public void setDatosCorrectos(boolean datosCorrectos) {
+        this.datosCorrectos = datosCorrectos;
     }
 }

@@ -73,7 +73,7 @@ public class ViewConfiguracionAlertas extends ViewControllerBase {
 			UtilJSF.getSessionBean().getEntidad() != null ? UtilJSF.getSessionBean().getEntidad().getCodigoDIR3() : null,
 			convierteListaAreas());
 
-		listaDatos = alertaService.listAlertaActivo(filtroAlerta, true);
+		cargarAlertas(filtroAlerta);
 
 	}
 
@@ -95,9 +95,15 @@ public class ViewConfiguracionAlertas extends ViewControllerBase {
 			convierteListaAreas());
 
 		// Filtra
-		listaDatos = alertaService.listAlertaActivo(filtroAlerta, true);
+		cargarAlertas(filtroAlerta);
 		// Quitamos seleccion de dato
 		datoSeleccionado = null;
+	}
+
+	private void cargarAlertas(final FiltroAlerta filtroAlerta) {
+		listaDatos = alertaService.listAlertaActivo(filtroAlerta, true);
+		listaDatos.removeIf(alerta -> alerta.getNombre().contains("RESUM_DIARI")
+				|| alerta.getNombre().contains("RESUMEN_DIARIO")); 
 	}
 
 	/**
@@ -511,7 +517,7 @@ public class ViewConfiguracionAlertas extends ViewControllerBase {
 		// return label for ambito of alerta
 		switch (alerta.getTipo()) {
 			case "E":
-				return alerta.getListaAreas().get(0).substring(0, alerta.getListaAreas().get(0).indexOf(".")-1);
+				return alerta.getListaAreas().get(0).substring(0, alerta.getListaAreas().get(0).indexOf("."));
 			case "A":
 				return alerta.getListaAreas().get(0);
 			case "T":

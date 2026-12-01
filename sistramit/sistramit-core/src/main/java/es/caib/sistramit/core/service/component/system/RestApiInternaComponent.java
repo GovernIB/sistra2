@@ -11,6 +11,7 @@ import es.caib.sistramit.core.api.model.system.rest.interno.EventoCM;
 import es.caib.sistramit.core.api.model.system.rest.interno.FicheroAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FicheroPersistenciaAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroEventoAuditoria;
+import es.caib.sistramit.core.api.model.system.types.TypeDatoFiltroEvento;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPaginacion;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPagoAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPerdidaClave;
@@ -173,8 +174,20 @@ public interface RestApiInternaComponent {
 
 	List<String> listarTiposErrorAuditoria(boolean eventoPlataforma, FiltroEventoAuditoria pFiltro);
 
-	List<String> listarMetodosFirma(String tipoEvento, FiltroEventoAuditoria pFiltro);
-
-	List<String> listarMetodosPago(String tipoEvento, FiltroEventoAuditoria pFiltro);
+	/**
+	 * Obtiene los valores para rellenar un filtro sobre eventos de auditoría.
+	 *
+	 * @param tipoEvento
+	 *            Código del tipo de evento (TypeEvento.toString()). Si no existe, devuelve lista vacía
+	 * @param tipoDato
+	 *            Tipo de dato a devolver
+	 * @param clavePropiedad
+	 *            Clave de la propiedad (solo para VALOR_PROPIEDAD)
+	 * @param filtroAuditoria
+	 *            Filtros de auditoría activos
+	 * @return Lista de valores
+	 */
+	List<String> listarValoresFiltroEvento(String tipoEvento, TypeDatoFiltroEvento tipoDato, String clavePropiedad,
+			FiltroEventoAuditoria filtroAuditoria);
 
 }

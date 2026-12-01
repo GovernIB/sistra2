@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="#{sessionBean.lang}"
+	  xmlns="http://www.w3.org/1999/xhtml"
+	  xmlns:f="http://java.sun.com/jsf/core"
+	  xmlns:h="http://java.sun.com/jsf/html"
+	  xmlns:ui="http://java.sun.com/jsf/facelets"
+	  xmlns:p="http://primefaces.org/ui">
+
+<f:view locale="#{sessionBean.locale}" encoding="UTF-8" contentType="text/html">
+
+<h:head>
+	<title>
+		<h:outputText value="#{msg['dialogFiltroEvento.titulo']}" />
+	</title>
+	<style>
+		/* El label editable de selectOneMenu debe respetar el ancho del contenedor (sin desbordar el borde) */
+		.clave-filtro-evento .ui-selectonemenu-label {
+			box-sizing: border-box;
+			width: 100%;
+		}
+	</style>
+</h:head>
+
+<h:body styleClass="body-color m-0 ui-widget">
+	<h:outputStylesheet library="css" name="style.css" />
+	<h:outputStylesheet library="webjars" name="primeflex/3.3.1/primeflex.min.css" />
+	<h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/solid.min-jsf.css" />
+	<h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/fontawesome.min-jsf.css" />
+	<h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/v4-shims.min-jsf.css" />
+
+	<!-- Parametros dialogo -->
+	<f:metadata>
+		<f:viewParam name="MODO_ACCESO" value="#{dialogFiltroEvento.modoAcceso}"/>
+		<f:viewParam name="tipoEvento" value="#{dialogFiltroEvento.tipoEvento}"/>
+		<f:viewAction action="#{dialogFiltroEvento.init}" />
+	</f:metadata>
+
+	<h:form id="dialogFiltroEvento" styleClass="h-screen flex flex-column text-xs">
+
+		<p:growl id="growl" widgetVar="growl" />
+
+		<div class="flex-grow-1 overflow-y-auto flex flex-column gap-2 p-3 surface-section">
+
+		<p class="text-500 m-0 mb-2">#{msg['dialogFiltroEvento.subtitulo']}</p>
+
+		<!-- 1. Evento: ancho completo -->
+		<div class="flex flex-column gap-2 border-bottom-1 surface-border pb-3">
+			<div class="font-bold">1. #{msg['dialogFiltroEvento.tipoEvento']} <span class="text-500 font-normal">#{msg['dialogFiltroEvento.obligatorio']}</span></div>
+				<div class="flex gap-3 align-items-stretch">
+					<div class="w-30rem flex-shrink-0 flex flex-column gap-2">
+						<p:outputLabel for="selTipoEvento" value="#{msg['dialogFiltroEvento.evento']}" />
+						<div class="flex">
+							<p:selectOneMenu id="selTipoEvento" value="#{dialogFiltroEvento.tipoEvento}" styleClass="flex-grow-1 min-w-0">
+								<f:selectItem itemLabel="#{msg['dialogFiltroEvento.seleccione']}" itemValue="#{null}" noSelectionOption="true" />
+								<f:selectItems value="#{dialogFiltroEvento.tiposEvento}" var="tipo"
+											   itemValue="#{tipo}" itemLabel="#{dialogFiltroEvento.getEtiquetaTipoEvento(tipo)}" />
+								<p:ajax event="change" listener="#{dialogFiltroEvento.cambiarTipo}" process="@this" update="avisoEvento filas" />
+							</p:selectOneMenu>
+						</div>
+					</div>
+					<div class="flex-1 min-w-0 flex pl-3">
+						<div class="flex-1 flex align-items-center gap-2 px-2 border-round border-1 border-blue-100 bg-blue-50 text-blue-700">
+							<i class="fa fa-info-circle"></i>
+							<h:outputText id="avisoEvento" styleClass="text-xs" value="#{dialogFiltroEvento.tipoEvento == null ? msg['dialogFiltroEvento.infoSinEvento'] : (dialogFiltroEvento.esError ? msg['dialogFiltroEvento.infoError'] : msg['dialogFiltroEvento.infoPropiedades'])}" />
+						</div>
+					</div>
+				</div>
+		</div>
+
+		<p:outputPanel id="filas" layout="block" styleClass="flex-grow-1 min-h-0 flex flex-column">
+		<h:panelGroup layout="block" rendered="#{dialogFiltroEvento.tipoEvento != null}" styleClass="flex gap-3 align-items-stretch flex-grow-1 min-h-0">
+
+			<!-- Columna izquierda: punto 2 -->
+			<div class="w-30rem flex-shrink-0 min-h-0 flex flex-column">
+
+				<!-- 2. Error: codigos de error -->
+				<p:outputPanel id="panelContenido" styleClass="flex-grow-1 min-h-0 flex flex-column gap-2">
+					<h:panelGroup layout="block" rendered="#{dialogFiltroEvento.esError}" styleClass="flex-grow-1 min-h-0 flex flex-column gap-2">
+						<div class="font-bold">2. #{msg['dialogFiltroEvento.error']} <span class="text-500 font-normal">#{msg['dialogFiltroEvento.opcional']}</span></div>
+						<div class="flex align-items-center gap-2">
+							<p:selectBooleanCheckbox id="chkCodigos" value="#{dialogFiltroEvento.checkCodigos}">
+								<p:ajax event="change" process="@this" update="panelContenido" />
+							</p:selectBooleanCheckbox>
+							<p:outputLabel for="chkCodigos" value="#{msg['dialogFiltroEvento.filtrarPorError']}" />
+						</div>
+						<span class="text-500 text-xs m-0 mt-1">#{msg['dialogFiltroEvento.ayudaError']}</span>
+						<h:panelGroup layout="block" styleClass="flex-grow-1 min-h-0 flex flex-column surface-border border-1 border-round overflow-hidden">
+							<h:panelGroup layout="block" styleClass="flex-grow-1 min-h-0 overflow-y-auto">
+								<ui:repeat value="#{dialogFiltroEvento.codigosErrorSeleccionados}" var="codigo">
+									<div class="flex align-items-center justify-content-between gap-2 p-2 border-top-1 surface-border">
+										<div class="flex align-items-center gap-2">
+											<span class="flex align-items-center justify-content-center w-2rem h-2rem border-round border-1 border-red-100 bg-red-50 text-red-500 flex-shrink-0">
+												<i class="fa fa-exclamation-circle"></i>
+											</span>
+											<span class="font-bold">#{codigo}</span>
+										</div>
+										<p:commandButton icon="fa fa-trash" title="#{msg['botones.eliminar']}"
+														 styleClass="p-button-rounded p-button-danger p-button-outlined text-red-500"
+														 actionListener="#{dialogFiltroEvento.quitarCodigoError(codigo)}"
+														 process="@this" update=":dialogFiltroEvento:panelContenido" />
+									</div>
+								</ui:repeat>
+							</h:panelGroup>
+							<h:panelGroup layout="block" rendered="#{empty dialogFiltroEvento.codigosErrorSeleccionados}" styleClass="p-3 text-500">#{msg['dialogFiltroEvento.sinErrores']}</h:panelGroup>
+						</h:panelGroup>
+						<div>
+							<p:commandButton value="#{msg['dialogFiltroEvento.anadirError']}" icon="fa fa-plus"
+											 styleClass="p-button-outlined" actionListener="#{dialogFiltroEvento.abrirAnadirError}"
+											 process="@this" update="dlgAddError" oncomplete="PF('dlgAddError').show()"
+											 disabled="#{!dialogFiltroEvento.checkCodigos}" />
+						</div>
+					</h:panelGroup>
+
+					<!-- 2. Otros eventos: propiedades clave/valor -->
+					<h:panelGroup layout="block" rendered="#{dialogFiltroEvento.tipoEvento != null and !dialogFiltroEvento.esError}" styleClass="flex-grow-1 min-h-0 flex flex-column gap-2">
+						<div class="font-bold">2. #{msg['dialogFiltroEvento.propiedades']} <span class="text-500 font-normal">#{msg['dialogFiltroEvento.opcional']}</span></div>
+						<div class="flex align-items-center gap-2">
+							<p:selectBooleanCheckbox id="chkPropiedades" value="#{dialogFiltroEvento.checkPropiedades}">
+								<p:ajax event="change" process="@this" update="panelContenido" />
+							</p:selectBooleanCheckbox>
+							<p:outputLabel for="chkPropiedades" value="#{msg['dialogFiltroEvento.filtrarPorPropiedades']}" />
+						</div>
+						<span class="text-500 text-xs m-0 mt-1">#{msg['dialogFiltroEvento.ayudaPropiedades']}</span>
+						<h:panelGroup layout="block" styleClass="flex-grow-1 min-h-0 flex flex-column surface-border border-1 border-round overflow-hidden">
+							<div class="flex align-items-center gap-2 surface-section p-2 font-bold">
+								<div class="flex-1 min-w-0">#{msg['dialogFiltroEvento.clave']}</div>
+								<div class="flex-1 min-w-0">#{msg['dialogFiltroEvento.valor']}</div>
+								<div class="w-3rem flex-shrink-0"></div>
+							</div>
+							<h:panelGroup layout="block" styleClass="flex-grow-1 min-h-0 overflow-y-auto">
+								<ui:repeat value="#{dialogFiltroEvento.propiedades}" var="fila" varStatus="st">
+									<div class="flex align-items-center gap-2 p-2 border-top-1 surface-border">
+										<div class="flex-1 min-w-0 pr-1">
+											<p:selectOneMenu value="#{fila.clave}" editable="true" filter="true" filterMatchMode="contains"
+															 styleClass="w-full pr-0 clave-filtro-evento" autoWidth="false" forceSelection="false">
+												<f:selectItems value="#{dialogFiltroEvento.clavesPropiedad}" />
+												<p:ajax event="change" listener="#{dialogFiltroEvento.cargarValoresFila(fila)}" />
+											</p:selectOneMenu>
+										</div>
+										<div class="flex-1 min-w-0" onclick="PF('valor#{st.index}').search('')">
+											<p:autoComplete widgetVar="valor#{st.index}" value="#{fila.valor}" completeMethod="#{fila.completarValores}"
+															styleClass="w-full" inputStyleClass="w-full" minQueryLength="0" queryDelay="400" maxResults="50" scrollHeight="250"
+															forceSelection="false" process="@this" appendTo="@(body)" />
+										</div>
+										<div class="w-3rem flex-shrink-0 flex justify-content-center">
+											<p:commandButton icon="fa fa-trash" title="#{msg['botones.eliminar']}" 											styleClass="p-button-rounded p-button-danger p-button-outlined text-red-500"
+															 actionListener="#{dialogFiltroEvento.quitarPropiedad(fila)}" process="@this" update=":dialogFiltroEvento:panelContenido" />
+										</div>
+									</div>
+								</ui:repeat>
+							</h:panelGroup>
+							<h:panelGroup layout="block" rendered="#{empty dialogFiltroEvento.propiedades}" styleClass="p-3 text-500">#{msg['dialogFiltroEvento.sinPropiedades']}</h:panelGroup>
+						</h:panelGroup>
+						<div>
+							<p:commandButton value="#{msg['dialogFiltroEvento.anadirPropiedad']}" icon="fa fa-plus"
+											 styleClass="p-button-outlined" actionListener="#{dialogFiltroEvento.addPropiedad}"
+											 process="@this" update=":dialogFiltroEvento:panelContenido" disabled="#{!dialogFiltroEvento.checkPropiedades}" />
+						</div>
+					</h:panelGroup>
+				</p:outputPanel>
+			</div>
+
+			<!-- Columna derecha: puntos 3 y 4 -->
+			<p:outputPanel id="panelDerecha" styleClass="flex-1 min-w-0 flex flex-column gap-2 #{dialogFiltroEvento.tipoEvento != null ? 'border-left-1 surface-border pl-3' : ''}">
+
+				<!-- 3. Traza (solo errores) -->
+				<h:panelGroup layout="block" rendered="#{dialogFiltroEvento.esError}" styleClass="flex-1 min-h-0 flex flex-column gap-2">
+					<div class="font-bold">3. #{msg['dialogFiltroEvento.traza']} <span class="text-500 font-normal">#{msg['dialogFiltroEvento.opcional']}</span></div>
+					<div class="flex align-items-center gap-2">
+						<p:selectBooleanCheckbox id="chkTraza" value="#{dialogFiltroEvento.checkTraza}">
+							<p:ajax event="change" process="@this" update="txtTraza" />
+						</p:selectBooleanCheckbox>
+						<p:outputLabel for="chkTraza" value="#{msg['dialogFiltroEvento.filtrarPorTraza']}" />
+					</div>
+					<p:outputLabel for="txtTraza" value="#{msg['dialogFiltroEvento.traza']}" styleClass="block" />
+					<p:inputTextarea id="txtTraza" value="#{dialogFiltroEvento.traza}" rows="2" styleClass="w-full flex-grow-1 min-h-0"
+									 disabled="#{!dialogFiltroEvento.checkTraza}" />
+					<span class="text-500 text-xs m-0 mt-1">#{msg['dialogFiltroEvento.ayudaTraza']}</span>
+				</h:panelGroup>
+
+				<!-- 4. Descripcion (todos los eventos; 3 si no es error) -->
+				<h:panelGroup layout="block" rendered="#{dialogFiltroEvento.tipoEvento != null}" styleClass="flex-1 min-h-0 flex flex-column gap-2 #{dialogFiltroEvento.esError ? 'border-top-1 surface-border pt-3' : ''}">
+					<div class="font-bold">#{dialogFiltroEvento.esError ? '4' : '3'}. #{msg['dialogFiltroEvento.descripcion']} <span class="text-500 font-normal">#{msg['dialogFiltroEvento.opcional']}</span></div>
+					<div class="flex align-items-center gap-2">
+						<p:selectBooleanCheckbox id="chkDescripcion" value="#{dialogFiltroEvento.checkDescripcion}">
+							<p:ajax event="change" process="@this" update="txtDescripcion" />
+						</p:selectBooleanCheckbox>
+						<p:outputLabel for="chkDescripcion" value="#{msg['dialogFiltroEvento.filtrarPorDescripcion']}" />
+					</div>
+					<p:outputLabel for="txtDescripcion" value="#{msg['dialogFiltroEvento.descripcion']}" styleClass="block" />
+					<p:inputTextarea id="txtDescripcion" value="#{dialogFiltroEvento.descripcion}" rows="3" styleClass="w-full flex-grow-1 min-h-0"
+									 disabled="#{!dialogFiltroEvento.checkDescripcion}" />
+					<span class="text-500 text-xs m-0 mt-1">#{msg['dialogFiltroEvento.ayudaDescripcion']}</span>
+				</h:panelGroup>
+			</p:outputPanel>
+		</h:panelGroup>
+		</p:outputPanel>
+
+		</div>
+
+		<!-- Botonera fija -->
+		<div class="flex-shrink-0 flex justify-content-end align-items-center gap-1 px-3 py-2 border-top-1 surface-border body-color">
+			<p:commandButton value="#{msg['botones.aceptar']}" styleClass="boton-azul"
+							 actionListener="#{dialogFiltroEvento.aceptar}" process="@form" update="growl" />
+			<p:commandButton value="#{msg['botones.cancelar']}" styleClass="p-button-secondary p-button-outlined" actionListener="#{dialogFiltroEvento.cerrar}" process="@this" update="growl" />
+			<p:commandButton value="#{msg['botones.ayuda']}" icon="fa fa-question-circle" styleClass="p-button-text"
+							 actionListener="#{dialogFiltroEvento.ayuda}" process="@this" update="growl" />
+		</div>
+
+		<!-- Subdialogo: seleccion de codigos de error -->
+		<p:dialog id="dlgAddError" widgetVar="dlgAddError" header="#{msg['dialogFiltroEvento.anadirError']}"
+				  modal="true" resizable="false" draggable="false" closable="true" width="560"
+				  appendTo="@form" fitViewport="true">
+			<div class="flex flex-column gap-3">
+				<span class="text-500 text-xs">#{msg['dialogFiltroEvento.subtituloAnadirError']}</span>
+				<div class="flex align-items-center gap-2">
+					<p:inputText id="txtBuscarError" value="#{dialogFiltroEvento.filtroError}"
+								 placeholder="#{msg['dialogFiltroEvento.buscarError']}" styleClass="flex-1 min-w-0">
+						<p:ajax event="keyup" delay="300" process="@this" update="listaErrores" />
+					</p:inputText>
+					<p:commandButton value="#{msg['dialogFiltroEvento.marcarTodos']}" styleClass="p-button-outlined flex-shrink-0 text-blue-700 border-blue-100"
+									 actionListener="#{dialogFiltroEvento.marcarErroresFiltrados(true)}" process="@this" update="listaErrores" />
+					<p:commandButton value="#{msg['dialogFiltroEvento.desmarcarTodos']}" styleClass="p-button-outlined flex-shrink-0 text-blue-700 border-blue-100"
+									 actionListener="#{dialogFiltroEvento.marcarErroresFiltrados(false)}" process="@this" update="listaErrores" />
+				</div>
+				<div class="h-19rem overflow-y-auto surface-border border-1 border-round">
+				<h:panelGroup id="listaErrores" layout="block" styleClass="flex-grow-1 min-h-0 overflow-y-auto surface-border border-1 border-round">
+					<div class="flex flex-column">
+
+						<ui:repeat value="#{dialogFiltroEvento.codigosErrorFiltrados}" var="codigo">
+							<div class="flex align-items-center gap-2 p-2 border-top-1 surface-border">
+								<div class="w-2rem flex-shrink-0 flex justify-content-center">
+									<p:selectBooleanCheckbox value="#{dialogFiltroEvento.codigosErrorMarcados[codigo]}">
+										<p:ajax process="@this" />
+									</p:selectBooleanCheckbox>
+								</div>
+								<div class="flex-1 min-w-0 font-bold">#{codigo}</div>
+							</div>
+						</ui:repeat>
+					</div>
+				</h:panelGroup>
+				</div>
+				<div class="flex justify-content-end gap-2">
+					<p:commandButton value="#{msg['botones.aceptar']}" styleClass="boton-azul"
+									 actionListener="#{dialogFiltroEvento.confirmarAnadirError}"
+									 process="dlgAddError" update=":dialogFiltroEvento:panelContenido" oncomplete="PF('dlgAddError').hide()" />
+					<p:commandButton value="#{msg['botones.cancelar']}" styleClass="p-button-secondary p-button-outlined"
+									 type="button" onclick="PF('dlgAddError').hide()" />
+				</div>
+			</div>
+		</p:dialog>
+
+	</h:form>
+
+</h:body>
+</f:view>
+</html>

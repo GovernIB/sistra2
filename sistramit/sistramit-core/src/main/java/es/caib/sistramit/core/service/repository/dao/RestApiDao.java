@@ -226,8 +226,22 @@ public interface RestApiDao {
 
 	List<String> listarTiposErrorAuditoria(boolean eventoPlataforma, FiltroEventoAuditoria pFiltro);
 
-	List<String> listarMetodosFirma(String tipoEvento, FiltroEventoAuditoria pFiltro);
-
-	List<String> listarMetodosPago(String tipoEvento, FiltroEventoAuditoria pFiltro);
+	/**
+	 * Lista el detalle (LOG_EVEDET) de los eventos de auditoría.
+	 *
+	 * @param codigosEvento
+	 *            Códigos de evento en BBDD (LOG_EVETIP)
+	 * @param clavePropiedad
+	 *            Si no es nula, solo devuelve detalles que contengan la clave
+	 *            (pre-filtro; la comprobación exacta la realiza el llamador)
+	 * @param pFiltro
+	 *            Filtro de auditoría
+	 * @param limite
+	 *            Número máximo de detalles a devolver (se priorizan los más
+	 *            recientes)
+	 * @return Lista de detalles en formato JSON
+	 */
+	List<String> listarDetallesEventoAuditoria(List<String> codigosEvento, String clavePropiedad,
+			FiltroEventoAuditoria pFiltro, int limite);
 
 }

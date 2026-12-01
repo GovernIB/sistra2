@@ -2,6 +2,7 @@ package es.caib.sistramit.rest.api.interna;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -86,14 +87,11 @@ public class RFiltroEventoAuditoria {
 
 	private String rolAcceso;
 
-	private List<String> tiposErrores;
-	private List<String> tiposFirma;
-	private List<String> tiposPago;
-
-	private String textoTraza;
-
 	@ApiModelProperty(value = "Numero de registro")
 	private String numRegistro;
+
+	@ApiModelProperty(value = "Filtro de evento avanzado (tipoEvento, codigosError, propiedades, traza, descripcion)")
+	private Map<String, Object> filtroEventoAvanzado;
 
 	public List<String> getListaAreas() {
 		return listaAreas;
@@ -303,45 +301,20 @@ public class RFiltroEventoAuditoria {
 		this.tiposEventos = tiposEventos;
 	}
 
-	public List<String> getTiposErrores() {
-		return tiposErrores;
-	}
-
-	public void setTiposErrores(List<String> tiposErrores) {
-		this.tiposErrores = tiposErrores;
-	}
-
-	public String getTextoTraza() {
-		return textoTraza;
-	}
-
-	public void setTextoTraza(String textoTraza) {
-		this.textoTraza = textoTraza;
-	}
-
-	public List<String> getTiposFirma() {
-		return tiposFirma;
-	}
-
-	public void setTiposFirma(List<String> tiposFirma) {
-		this.tiposFirma = tiposFirma;
-	}
-
-	public List<String> getTiposPago() {
-		return tiposPago;
-	}
-
-	public void setTiposPago(List<String> tiposPago) {
-		this.tiposPago = tiposPago;
-	}
-
-
 	public String getNumRegistro() {
 		return numRegistro;
 	}
 
 	public void setNumRegistro(final String numRegistro) {
 		this.numRegistro = numRegistro;
+	}
+
+	public Map<String, Object> getFiltroEventoAvanzado() {
+		return filtroEventoAvanzado;
+	}
+
+	public void setFiltroEventoAvanzado(final Map<String, Object> filtroEventoAvanzado) {
+		this.filtroEventoAvanzado = filtroEventoAvanzado;
 	}
 
 }

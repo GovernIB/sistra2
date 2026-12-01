@@ -65,7 +65,7 @@ public class TestPago {
 		System.out.println(" ****** ");
 
 		// Poner pto de interrupción y acceder a la url y realizar pago
-		final EstadoPago verifica = comp.verificarPagoElectronico(identificador);
+		final EstadoPago verifica = comp.verificarPagoElectronico(identificador,null);
 		System.out.println("Verificar: " + verifica);
 		System.out.println(" ****** ");
 

@@ -1215,7 +1215,7 @@ public class FlujoTramiteServiceTest extends BaseDbUnit {
 		params.addParametroEntrada("idPago", idPago);
 		ra = flujoTramitacionService.accionPaso(idSesionTramitacion, idPasoPagar,
 				TypeAccionPasoPagar.VERIFICAR_PAGO_PASARELA, params);
-		final PagoVerificacion verificacionPago = (PagoVerificacion) ra.getParametroRetorno("verificacion");
+		final PagoVerificacion verificacionPago = (PagoVerificacion) ra.getParametroRetorno("pagoActualVerificacion");
 		Assert.isTrue(verificacionPago.getRealizado() == TypeSiNo.SI, "Pago no se indica como pagado");
 		dp = flujoTramitacionService.obtenerDetallePasos(idSesionTramitacion);
 		this.logger.info("Detalle paso: " + dp.print());

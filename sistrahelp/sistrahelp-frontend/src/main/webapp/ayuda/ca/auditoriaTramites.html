@@ -1,70 +1,85 @@
-<html>
+<!DOCTYPE html>
+<html lang="ca">
 <head>
-	<meta charset=UTF-8>
-	<meta http-equiv="content-type" content="text/html; utf-8">
+	<meta charset="UTF-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
 	<link rel="stylesheet" href="AyudaServlet?css=ayuda" type="text/css" />
 </head>
 <body>
-<h1 class="stgH1">AUDITORIA DE TRÀMITS DIALOG</h1>
+<h1 class="stgH1">AUDITORIA DE TRÀMITS</h1>
 <p>
-
-A la finestra <i>' Auditoria de Tràmits</i>' es poden consultar els esdeveniments emmagatzemats, podent així determinar les accions realitzades per un usuari o sobre un tràmit en concret.
+A la pantalla d'<i>Auditoria de tràmits</i> es poden consultar els esdeveniments emmagatzemats, podent així determinar les accions realitzades per un usuari o sobre un tràmit en concret.
 </p>
 
 <h2 class="stgH2">FILTRES DE CERCA:</h2>
 <p>
-	<ul>
-		<li><span class="nombreCampo">Clau tramitación:</span> Identificador de la sessió de tramitació. Aquest identificador és facilitat per l'assistent de tramitació al ciutadà quan s'inicia un tràmit sense autenticació.</li>
-		<li><span class="nombreCampo">NIF:</span> Número d'identificació fiscal de l'usuari autenticat. Aquest filtre de cerca aplica a tramitacions autenticades. </li>
-		<li><span class="nombreCampo">Àrea:</span> Àrea del tràmit. És l'àrea a la qual pertany el tràmit.</li>
-		<li><span class="nombreCampo">Cod. Tràmit Catàleg.:</span> Codi del procediment en el catàleg. Aquest codi representa l'identificador intern del procediment/servei al qual està vinculat el tràmit en el catàleg de procediments de l'entitat.</li>
-		<li><span class="nombreCampo">Nom:</span> Nom de l'usuari autenticat. Aquest filtre de recerca aplica a tramitacions autenticades.  </li>
-		<li><span class="nombreCampo">Tràmit/Versió:</span> Identificador del tràmit de SISTRAGES, codi de tràmit i la seva versió corresponent. Aquest filtre permet restringir les cerques, filtrant per tràmit versió.</li>
-		<li><span class="nombreCampo">Esdeveniment:</span> Tipus d'esdeveniment a cercar. Els esdeveniments representen estats possibles pels quals passa la tramitació. (Ex: Inici del tràmit, càrrega del tràmit des de la carpeta, Registre del tràmit, ..." ). </li>
-		<li><span class="nombreCampo">Filtre d'esdeveniment:</span> Botó situat al costat del selector d'esdeveniments que obre un diàleg per filtrar els resultats pels següents esdeveniments: </li>
-		<ul class="detalle">
-			<li><span class="boton">Esdeveniment d'error:</span> Permet filtrar per tipus d'error i/o per text de traça. Permet seleccionar un o més tipus d'error i cercar esdeveniments que continguin un text específic en el detall, facilitant la localització d'incidències concretes en l'auditoria. </li>
-			<li><span class="boton">Esdeveniment de pagament:</span> Permet filtrar pel tipus de mètode de pagament dels següents esdeveniments de pagament: </li>
-			<ul class="detalle">
-				<li><span>TR_PAE - Pagament electrònic verificat</span></li>
-				<li><span>TR_PAE - Pagament electrònic no verificat</span></li>
-				<li><span>TR_PAC - Pagament cancelat</span></li>
-			</ul>
-			<li><span class="boton">Esdeveniment de signatura:</span> Permet filtrar pel tipus de mètode de signatura per als següents mètodes de signatura: </li>
-			<ul class="detalle">
-				<li><span>TR_SGO - Fi firma OK</span></li>
-				<li><span>TR_SGX - Fi firma KO</span></li>
-			</ul>
-		</ul>
-		<li><span class="nombreCampo">Tramitat per:</span> Inicialment precarregat amb el valor "Tots", aquest selector permet filtrar per qui ha iniciat el tràmit, si el ciutadà, el funcionari habilitat o tots. Només es podrà seleccionar si s'ha activat l'ús del mode Funcionari Habilitat a la configuració de l'entitat. </li>
-		<li><span class="nombreCampo">Núm. registre:</span> Aquest selector permet filtrar pel número de registre del tràmit. </li>
-		<li><span class="nombreCampo">Cod. SIA.:</span> Codi SIA en el catàleg. Aquest codi representa l'identificador SIA del procediment/servei al qual està vinculat el tràmit en el catàleg de procediments de l'entitat.</li>
-		<li><span class="nombreCampo">Data inici (Des de / Fins a):</span> Els camps "Des de" i "Fins a" permeten fitar la cerca als elements que compleixin que la seva data d'inici estigui entre aquests dos valors. És obligatori establir una data inicial, i en el cas de no indicar una data final, es considerarà la data actual com a data final. </li>
-	</ul>
+El panell de cerca s'estructura en dos nivells: una primera fila visible per defecte (<i>Cerca principal</i>), que mostra els filtres principals juntament amb la botonera d'accions, i una segona fila desplegable que es pot expandir o contraure per accedir a la resta de criteris organitzats per agrupacions.
 </p>
+<ul>
+	<li><span class="nombreCampo">Cerca principal (primera fila):</span> Reuneix els criteris de filtratge més habituals:
+		<ul class="detalle">
+			<li><span class="nombreCampo">Des de / Fins:</span> Els camps “Des de” i “Fins” permeten acotar la cerca als elements amb una data i hora d'inici compreses entre aquests dos valors. És obligatori establir una data inicial (“Des de”) i, en cas de no indicar una data final (“Fins”), es considerarà la data actual com a data final.</li>
+			<li><span class="nombreCampo">Clau tramitació:</span> Identificador de la sessió de tramitació. Aquest identificador és facilitat per l'assistent de tramitació al ciutadà quan s'inicia un tràmit sense autenticació.</li>
+			<li><span class="nombreCampo">Filtre d'esdeveniments:</span> Component que permet aplicar criteris específics sobre els esdeveniments i errors registrats:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Filtre:</span> Selector desplegable que permet triar un filtre personalitzat definit prèviament per reutilitzar les seves condicions de cerca.</li>
+					<li><span class="boton">Editar:</span> S'habilita en seleccionar un filtre personalitzat al desplegable i permet accedir a la seva definició per consultar o modificar els seus criteris. Roman deshabilitat quan no hi ha cap filtre personalitzat seleccionat.</li>
+					<li><span class="boton">Filtre avançat:</span> Habilitat quan no existeix cap filtre personalitzat seleccionat, obre un diàleg que permet configurar condicions detallades sobre un esdeveniment concret o sobre esdeveniments d'error per a la cerca actual.</li>
+				</ul>
+			</li>
+		</ul>
+	</li>
+	<li><span class="nombreCampo">Filtres avançats (segona fila desplegable):</span> En expandir el panell mitjançant el botó situat a la cantonada superior dreta de la cerca principal, es mostra una segona fila dividida en tres agrupacions:
+		<ul class="detalle">
+			<li><span class="nombreCampo">Persona sol·licitant:</span> Agrupa els criteris associats a l'usuari i al mode d'inici del tràmit:
+				<ul class="detalle">
+					<li><span class="nombreCampo">NIF:</span> Número d'identificació fiscal de l'usuari autenticat. Aquest filtre de cerca aplica a tramitacions autenticades.</li>
+					<li><span class="nombreCampo">Nom:</span> Nom de l'usuari autenticat. Aquest filtre de cerca aplica a tramitacions autenticades.</li>
+					<li><span class="nombreCampo">Tramitat per:</span> Inicialment precarregat amb el valor “Tots”, aquest selector permet filtrar per qui ha iniciat el tràmit: el ciutadà, el funcionari habilitat o tots. Només es podrà seleccionar si s'ha activat l'ús del mode Funcionari Habilitat a la configuració de l'entitat.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">Classificació del tràmit:</span> Permet restringir els resultats segons la identificació del tràmit a SISTRAGES:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Àrea:</span> Àrea funcional a la qual pertany el tràmit.</li>
+					<li><span class="nombreCampo">Tràmit:</span> Identificador o codi del tràmit de SISTRAGES.</li>
+					<li><span class="nombreCampo">Versió:</span> Versió corresponent al tràmit.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">Identificadors de catàleg i registre:</span> Permet filtrar per les referències administratives del procediment i de l'assentament registral:
+				<ul class="detalle">
+					<li><span class="nombreCampo">Cod. Tràmit Catàleg:</span> Codi del procediment al catàleg. Aquest codi representa l'identificador intern del procediment/servei al qual està vinculat el tràmit al catàleg de procediments de l'entitat.</li>
+					<li><span class="nombreCampo">Cod. SIA:</span> Codi SIA al catàleg. Aquest codi representa l'identificador SIA del procediment/servei al qual està vinculat el tràmit al catàleg de procediments de l'entitat.</li>
+					<li><span class="nombreCampo">Núm. registre:</span> Permet filtrar pel número de registre del tràmit.</li>
+				</ul>
+			</li>
+		</ul>
+	</li>
+</ul>
 
 <h2 class="stgH2">OPERATIVA:</h2>
-<p>
-	<ul>
-		<li><span class="boton">Cercar:</span> Llança el procés de cerca en funció dels filtres indicats </li>
-		<li><span class="boton">CSV:</span> Aquest botó permet descarregar les dades de la cerca actual en un fitxer CSV per a la seva posterior anàlisi </li>
-		<li><span class="boton">Ordenació de resultats:</span> Els resultats de les cerques, podran ser ordenats per columna, prement sobre la capçalera de la columna per la qual es vol ordenar. En la primera pulsació s'ordenarà de manera ascendent, i si es prem novament s'ordenarà de manera descendent.
-	</ul>
-</p>
+<ul>
+	<li><span class="boton">Cercar:</span> Llança el procés de cerca en funció dels filtres indicats (també es pot executar prement la tecla <i>Intro</i> des de qualsevol dels camps d'entrada del filtre).</li>
+	<li><span class="boton">CSV:</span> Descarrega les dades de la cerca actual en un fitxer CSV. La icona del botó gira mentre es prepara el fitxer.</li>
+	<li><span class="boton">Ajuda:</span> Obre la finestra d'ajuda contextual de la pantalla.</li>
+	<li><span class="boton">Mostrar / Ocultar filtres avançats (+ / -):</span> Botó situat a l'extrem superior dret del bloc de cerca principal que desplega o oculta la segona fila de filtres agrupats.</li>
+	<li><span class="boton">Ordenació de resultats:</span> Els resultats de les cerques es podran ordenar per columna prement sobre la capçalera de la columna per la qual es vol ordenar. En la primera pulsació s'ordenarà de manera ascendent i, si es prem novament, s'ordenarà de manera descendent.</li>
+	<li><span class="boton">Detall i menú contextual:</span> Fent doble clic sobre una fila s'accedeix al detall de l'esdeveniment. Així mateix, en prémer amb el botó secundari del ratolí sobre un registre de la taula es mostra un menú contextual que permet copiar el valor de la cel·la, obrir el detall de l'esdeveniment i, sobre les columnes <i>Clau tramitació</i> o <i>Nif</i>, consultar tots els esdeveniments associats a aquesta sessió o tramitador.</li>
+</ul>
 
 <h2 class="stgH2">CAMPS:</h2>
-	<p>
-		<ul>
-			<li><span class="nombreCampo">Esdeveniment:</span> Tipus d'esdeveniment</li>
-			<li><span class="nombreCampo">Data inici:</span> Data en la qual va tenir lloc l'esdeveniment</li>
-			<li><span class="nombreCampo">Clau tramitació:</span> Identificador de la sessió de tramitació. Si feu clic amb el botó secundari del ratolí sobre una dada d'aquesta columna, és possible cercar els esdeveniments associats</li>
-			<li><span class="nombreCampo">NIF:</span> Número d'identificació fiscal del tramitador. Si feu clic amb el botó secundari del ratolí sobre una dada d'aquesta columna, és possible cercar els esdeveniments associats</li>
-			<li><span class="nombreCampo">Tràmit:</span> Identificador del tràmit de SISTRAGES</li>
-			<li><span class="nombreCampo">Versió:</span> Versió del tràmit</li>
-			<li><span class="nombreCampo">Cod. Proc. Cat.:</span> Codi del procediment en el catàleg</li>
-			<li><span class="nombreCampo">Cod. SIA:</span> Codi SIA</li>
-			<li><span class="nombreCampo">Error:</span> Descripció de l'error. Aquest camp tan sols tindrà valor en cas que l'esdeveniment sigui del tipus ERROR-Error</li>
-		</ul>
-	</p>
+<ul>
+	<li><span class="nombreCampo">Esdeveniment:</span> Codi i descripció del tipus d'esdeveniment.</li>
+	<li><span class="nombreCampo">Data:</span> Data i hora en què va tenir lloc l'esdeveniment.</li>
+	<li><span class="nombreCampo">Clau tramitació:</span> Identificador de la sessió de tramitació. Si es prem amb el botó secundari del ratolí sobre una dada d'aquesta columna, és possible cercar els esdeveniments associats.</li>
+	<li><span class="nombreCampo">Nif:</span> Número d'identificació fiscal del tramitador. Si es prem amb el botó secundari del ratolí sobre una dada d'aquesta columna, és possible cercar els esdeveniments associats.</li>
+	<li><span class="nombreCampo">Nom:</span> Nom complet de l'usuari autenticat.</li>
+	<li><span class="nombreCampo">Tràmit:</span> Identificador del tràmit de SISTRAGES.</li>
+	<li><span class="nombreCampo">Àrea:</span> Àrea a la qual pertany el tràmit.</li>
+	<li><span class="nombreCampo">Versió:</span> Versió del tràmit.</li>
+	<li><span class="nombreCampo">Cod. Tràmit Catàleg:</span> Codi del procediment al catàleg.</li>
+	<li><span class="nombreCampo">Cod. SIA:</span> Codi SIA del procediment.</li>
+	<li><span class="nombreCampo">Descripció:</span> Descripció associada a l'esdeveniment. En esdeveniments de signatura i de pagament amb detall, inclou a més el mètode emprat (<i>Mètode de signatura</i> o <i>Mètode de pagament</i>).</li>
+	<li><span class="nombreCampo">Error:</span> Codi d'error o excepció produïda. Aquest camp únicament tindrà valor en cas que l'esdeveniment sigui del tipus <i>ERROR - Error</i>.</li>
+</ul>
 </body>
 </html>

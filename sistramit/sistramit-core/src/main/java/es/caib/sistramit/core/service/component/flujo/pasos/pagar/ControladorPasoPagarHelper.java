@@ -6,7 +6,13 @@ import java.io.UnsupportedEncodingException;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 
+import es.caib.sistra2.commons.plugins.pago.api.DatosVerificarPago;
+import es.caib.sistramit.core.api.exception.PagoAnteriorConfirmadoDatosIncorrectosException;
+import es.caib.sistramit.core.service.component.integracion.PagoComponent;
+import es.caib.sistramit.core.service.model.flujo.VariablesFlujo;
+import es.caib.sistramit.core.service.model.integracion.PagoComponentVerificacion;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.xmlbeans.XmlException;
 import org.apache.xmlbeans.XmlOptions;
@@ -228,8 +234,7 @@ public final class ControladorPasoPagarHelper {
 			final String idSesionTramitacion, final DatosInternosPasoPagar pDipa, final String idPago,
 			final String pIdioma, final DefinicionTramiteSTG pDefinicionTramite) {
 
-		// - Recuperamos datos del calculo de pago (refrescamos fecha para
-		// forzar fecha actual)
+		// - Recuperamos datos del calculo de pago (refrescamos fecha para forzar fecha actual)
 		final DatosCalculoPago datosPago = pDipa.recuperarCalculoPago(idPago);
 		datosPago.setFecha(UtilsFlujo.formateaFechaFront(new Date()));
 
@@ -256,6 +261,53 @@ public final class ControladorPasoPagarHelper {
 	}
 
 	/**
+	 * Verifica si alguna sesion de pago anterior se ha confirmado y devuelve el estado de pago anterior.
+	 *
+	 * @param pDipa  Datos internos paso
+	 * @param idPago Identificador del pago
+	 * @param pDefinicionTramite Definición del trámite
+	 * @return EstadoPagoAnterior si hay un pago anterior confirmado (null en caso contrario)
+	 */
+	public PagoComponentVerificacion verificarPagosAnteriores( PagoComponent pagoExternoComponent,
+															   DatosInternosPasoPagar pDipa, String idPago,
+															   DefinicionTramiteSTG pDefinicionTramite,
+															   VariablesFlujo pVariablesFlujo) {
+		// Recuperamos datos actuales de pago
+		final DatosCalculoPago datosPago = pDipa.recuperarCalculoPago(idPago);
+		// Verificamos si alguna sesion de pago anterior se ha confirmado
+		List<String> intentosPagoAnteriores = pDipa.getIntentosPagosAnteriores(idPago);
+		PagoComponentVerificacion pagoAnterior = null;
+		if (intentosPagoAnteriores != null && !intentosPagoAnteriores.isEmpty()) {
+			for (String identificadorPagoAnterior : intentosPagoAnteriores) {
+				// Verificamos estado pagon anterior (verificando datos adicionales)
+				DatosVerificarPago dv = new DatosVerificarPago();
+				dv.setModelo(datosPago.getModelo());
+				dv.setConcepto(datosPago.getConcepto());
+				dv.setTasaId(datosPago.getTasa());
+				dv.setSujetoPasivoNif(datosPago.getContribuyente().getNif());
+				dv.setSujetoPasivoNombre(datosPago.getContribuyente().getNombre());
+				dv.setImporte(datosPago.getImporte());
+				dv.setMultiplicador(datosPago.getMultiplicador());
+				final PagoComponentVerificacion estadoPagoAnterior = pagoExternoComponent.
+						verificarPagoElectronico(identificadorPagoAnterior,
+								pDefinicionTramite.getDefinicionVersion().getIdEntidad(),
+								dv, datosPago.isSimularPago(), pVariablesFlujo.isDebugEnabled());
+				if (estadoPagoAnterior.isPagado()) {
+					// Si no coinciden datos de pago, generamos excepcion y no dejamos continuar con el pago
+					if (!estadoPagoAnterior.isDatosCorrectos()) {
+						// Generamos excepcion y no dejamos continuar con el pago
+						throw new PagoAnteriorConfirmadoDatosIncorrectosException(estadoPagoAnterior.getIdentificador(), estadoPagoAnterior.getLocalizador(), dv.toString());
+					}
+					pagoAnterior = estadoPagoAnterior;
+					break;
+				}
+			}
+		}
+		// Devolvemos pago anterior confirmado (null si no hay)
+		return pagoAnterior;
+	}
+
+	/**
 	 * Convierte fecha en string.
 	 *
 	 * @param fecha
@@ -277,4 +329,6 @@ public final class ControladorPasoPagarHelper {
 	private Date stringToDate(final String fecha) throws ParseException {
 		return new SimpleDateFormat(FORMATO_FECHA).parse(fecha);
 	}
+
+
 }

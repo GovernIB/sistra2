@@ -73,6 +73,10 @@ public enum TypeParametroEvento {
 	 */
 	PAGO_LOCALIZADOR("PAGLOC"),
 	/**
+	 * Pago: Indica si un pago anterior ha sido confirmado.
+	 */
+	PAGO_ANTERIOR_CONFIRMADO("PAGANTCONF"),
+	/**
 	 * Valoración trámite: puntuación.
 	 */
 	VALORACION_PUNTUACION("VALPUN"),

@@ -151,8 +151,11 @@ public interface HelpDeskService {
 
 	List<String> obtenerListaErroresAuditoria(boolean eventoPlataforma, Object filtro);
 
-	List<String> obtenerListaMetodosFirma(String tipoEvento, Object filtro);
-
-	List<String> obtenerListaMetodosPago(String tipoEvento, Object filtro);
+	/**
+	 * Devuelve valores para el filtro de eventos: códigos de error, claves o
+	 * valores de propiedades (tipoDato: CODIGO_ERROR, CLAVE_PROPIEDAD o
+	 * VALOR_PROPIEDAD).
+	 */
+	List<String> listarValoresFiltroEvento(String tipoEvento, String tipoDato, String clavePropiedad, Object filtro);
 
 }

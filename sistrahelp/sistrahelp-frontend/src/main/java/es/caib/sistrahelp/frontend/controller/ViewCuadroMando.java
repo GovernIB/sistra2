@@ -585,6 +585,17 @@ public class ViewCuadroMando extends ViewControllerBase {
 
 	}
 
+	public void abrirResumenDiario() {
+		UtilJSF.openDialog("dialogResumenDiario", TypeModoAcceso.EDICION, null, true, 1025, 605);
+	}
+
+	public void returnDialogoResumenDiario(final SelectEvent event) {
+		final DialogResult respuesta = (DialogResult) event.getObject();
+		if (!respuesta.isCanceled()) {
+			UtilJSF.addMessageContext(TypeNivelGravedad.INFO, UtilJSF.getLiteral("dialogResumenDiario.guardado"));
+		}
+	}
+
 	/**
 	 * Retorno dialogo del retorno dialogo area.
 	 *

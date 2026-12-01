@@ -14,52 +14,46 @@
 
 
 	<ui:define name="content">
+		<h:outputStylesheet library="webjars" name="primeflex/3.3.1/primeflex.min.css" target="head" />
 		<h:outputScript library="primefaces-custom" name="calendar_es.js" />
 		<h:outputScript library="primefaces-custom" name="calendar_ca.js" />
 		<p:importEnum type="es.caib.sistrahelp.core.api.model.types.TypeEvento" var="TypeEvento"/>
-
-		<style>
-			.rotar-icono .fa-sliders {
-				transform: rotate(90deg);
-			}
-		</style>
-
-		<h:form id="form" style="height:91%;">
-
+		<h:form id="form" styleClass="sth-auditoria sth-auditoria-layout">
 			<script type="text/javascript">
-				function setHeight(){
-					// Altura de la pantalla
+				document.body.classList.add('sth-auditoria-page');
+				function setHeight() {
+					var wrapper = document.querySelector('#form .sth-tabla-wrap');
+					var table = document.getElementById('form:dataTable');
+					if (wrapper &amp;&amp; table) {
+						var tableHeight = Math.max(0, wrapper.clientHeight - 10);
+						var body = table.querySelector('.ui-datatable-scrollable-body');
+						var header = table.querySelector('.ui-datatable-scrollable-header');
+						var paginator = table.querySelector('.ui-paginator-bottom');
+						var bodyHeight = tableHeight - (header ? header.offsetHeight : 0) - (paginator ? paginator.offsetHeight : 0);
+						table.style.height = tableHeight + 'px';
+						if (body) { body.style.height = Math.max(0, bodyHeight) + 'px'; }
+						return;
+					}
 					var altura = window.innerHeight - 50;
-					// Altura de la tabla
-					var alturaDatatable = altura - 260;
-					// Altura del scrollable body
+					var alturaDatatable = altura - 290;
 					var alturaScrollableBody = alturaDatatable - 57;
-
 					$('#form\\:dataTable').height(alturaDatatable);
 					$('#form\\:dataTable .ui-datatable-scrollable-body').height(alturaScrollableBody);
 				}
-
 				function ajustarHeaderScroll() {
-					var header = document.querySelector('.ui-datatable-scrollable-header-box');
-					var body = document.querySelector('.ui-datatable-scrollable-body');
+					var header = document.querySelector('#form\\:dataTable .ui-datatable-scrollable-header-box');
+					var body = document.querySelector('#form\\:dataTable .ui-datatable-scrollable-body');
 					var isFirefox = navigator.userAgent.toLowerCase().indexOf('firefox') > -1;
-					if (!isFirefox &amp;&amp; body &amp;&amp; body.scrollHeight > body.clientHeight) {
-						var scrollWidth = body.offsetWidth - body.clientWidth;
-						header.style.marginRight = scrollWidth + 'px';
+					if (!isFirefox &amp;&amp; header &amp;&amp; body &amp;&amp; body.scrollHeight > body.clientHeight) {
+						header.style.marginRight = (body.offsetWidth - body.clientWidth) + 'px';
 					} else if (header) {
 						header.style.marginRight = '0px';
 					}
 				}
-
-
-
-				jQuery(document).ready(function() {
-					$(window).resize(function() {
-						setTimeout(function(){  setHeight(); ajustarHeaderScroll;}, 100);
-					});
-
-					setTimeout(function(){  setHeight(); ajustarHeaderScroll;}, 1000);
+				$(window).resize(function() {
+					window.setTimeout(function() { setHeight(); ajustarHeaderScroll(); }, 100);
 				});
+				window.setTimeout(function() { setHeight(); ajustarHeaderScroll(); }, 1000);
 			</script>
 			<h:outputScript>
 
@@ -235,53 +229,61 @@
 			<!-- Growl mensajes -->
 			<p:growl id="growl" widgetVar="growl" showDetail="false" life="2000" sticky="false" />
 
-			<!-- Toolbar -->
-
-
-        	<!-- Si se pone process="panelFiltro" en el commadButton solo se envian los datos de panelFiltro. Si no se pone process se envia todo el formulario. -->
-        	<p:panelGrid id="panelFiltro" columnClasses="w50,w25,w25" styleClass="noBackground w100 h10">
-	        	<p:column styleClass="noPadding columna-filtros" >
-	        		<p:outputLabel value="#{msg['viewEventosPlataforma.filtroFecha']}:" styleClass="padding-right-2pct"/>
-
-	        		<p:outputLabel for="filtroFechaInicio" value="#{msg['viewEventosPlataforma.filtroFechaInicio']}:" styleClass="padding-right-4"/>
-	        		<p:calendar id="filtroFechaInicio" value="#{viewEventosPlataforma.filtros.fechaDesde}" size="16" locale="#{sessionBean.locale}" pattern="dd/MM/yyyy HH:mm:ss" showOn="button" showButtonPanel="true" required="true" styleClass="padding-right-2pct"/>
-
-	        		<p:outputLabel for="filtroFechaFin" value="#{msg['viewEventosPlataforma.filtroFechaFin']}:" styleClass="padding-right-4"/>
-	        		<p:calendar id="filtroFechaFin" value="#{viewEventosPlataforma.filtros.fechaHasta}" size="16" locale="#{sessionBean.locale}" pattern="dd/MM/yyyy HH:mm:ss" showOn="button" showButtonPanel="true"/>
-	        	</p:column>
-
-	        	<p:column columns="3" styleClass="noPadding columna-filtros" columnClasses="w31,w69" style="border-color:#f0f0f0" >
-	        		<p:outputLabel for="filtroEvento" value="#{msg['viewEventosPlataforma.filtroEvento']}:" styleClass="padding-right-4"/>
-
-					<p:selectOneMenu id="filtroEvento" value="#{viewEventosPlataforma.filtros.evento}">
-					 	<f:selectItem itemLabel="#{msg['selectItem.Todos']}" itemValue="" />
-					 	<f:selectItem itemLabel="#{msg['typeEvento.ERROR']}" itemValue="#{TypeEvento.ERROR}" />
-					 	<f:selectItem itemLabel="#{msg['typeEvento.TR_PUR']}" itemValue="#{TypeEvento.PROCESO_PURGA}" />
-					 	<f:selectItem itemLabel="#{msg['typeEvento.TR_VAL']}" itemValue="#{TypeEvento.VALORACION_TRAMITE}" />
-						<p:ajax event="change" process="@this" update="@this btnDialogErrores"/>
-					</p:selectOneMenu>
-
-					<p:commandButton id="btnDialogErrores" styleClass="rotar-icono" icon="fa fa-sliders"
-									 actionListener="#{viewEventosPlataforma.abrirDialogErrores}"
-									 process="@this panelFiltro" update="growl"
-									 disabled="#{viewEventosPlataforma.filtros.evento ne 'ERROR'}" >
-						<p:ajax event="dialogReturn" listener="#{viewEventosPlataforma.onDialogErroresReturn}" process="@this" update="growl"/>
-					</p:commandButton>
-	        	</p:column>
-
-				<p:column  styleClass=" noPadding columna-filtros-botones ">
-					<h:panelGrid id="panelBotones" columns="2" styleClass="table-rightaligned">
-						<p:commandButton id="btnBuscar" icon="fa fa-search" value="#{msg['botones.buscar']}" actionListener="#{viewEventosPlataforma.filtrar()}" process="panelFiltro" update="dataTable growl" styleClass="boton_derecha" oncomplete="setHeight();ajustarHeaderScroll();"/>
-						<p:commandButton id="btnHelp" value="#{msg['botones.ayuda']}" icon="fa fa-question-circle" process="@this" update="growl" actionListener="#{viewEventosPlataforma.ayuda}"/>
-					</h:panelGrid>
-				</p:column>
-          	</p:panelGrid>
+			<!-- Filtro principal -->
+			<p:outputPanel id="panelFiltro">
+				<p:outputPanel styleClass="ui-widget-content ui-corner-all sth-busqueda-principal">
+				<div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+					<h3 class="sth-titulo-principal">B&#250;squeda principal</h3>
+					<div class="flex justify-content-end align-items-center flex-wrap gap-1">
+						<p:commandButton id="btnBuscar" styleClass="ui-button-sm" icon="fa fa-search" value="#{msg['botones.buscar']}"
+							actionListener="#{viewEventosPlataforma.filtrar()}" process="panelFiltro" update="dataTable growl"
+							oncomplete="setHeight(); ajustarHeaderScroll();" />
+						<p:commandButton id="btnHelp" styleClass="ui-button-sm" value="#{msg['botones.ayuda']}" icon="fa fa-question-circle"
+							process="@this" update="growl" actionListener="#{viewEventosPlataforma.ayuda}" />
+					</div>
+				</div>
+				<div class="grid formgrid align-items-center">
+					<div class="col-12 lg:col-4">
+						<div class="grid formgrid">
+							<div class="field ui-fluid col-12 md:col-6">
+								<p:outputLabel for="filtroFechaInicio" value="#{msg['viewEventosPlataforma.filtroFechaInicio']}" styleClass="font-bold" />
+								<p:calendar id="filtroFechaInicio" value="#{viewEventosPlataforma.filtros.fechaDesde}"
+									locale="#{sessionBean.locale}" pattern="dd/MM/yyyy HH:mm:ss" showOn="button" showButtonPanel="true" required="true" />
+							</div>
+							<div class="field ui-fluid col-12 md:col-6">
+								<p:outputLabel for="filtroFechaFin" value="#{msg['viewEventosPlataforma.filtroFechaFin']}" styleClass="font-bold" />
+								<p:calendar id="filtroFechaFin" value="#{viewEventosPlataforma.filtros.fechaHasta}"
+									locale="#{sessionBean.locale}" pattern="dd/MM/yyyy HH:mm:ss" showOn="button" showButtonPanel="true" />
+							</div>
+						</div>
+					</div>
+					<p:panel header="Filtro de eventos" styleClass="col-12 lg:col-8 sth-panel-evento">
+						<div class="sth-filtro-evento">
+							<div class="sth-evento-campo">
+								<p:outputLabel for="filtroEvento" value="Filtro" />
+								<p:selectOneMenu id="filtroEvento" disabled="true">
+									<f:selectItem itemLabel="No existen filtros personalizados" itemValue="" />
+								</p:selectOneMenu>
+							</div>
+							<p:commandButton id="btnEditarFiltro" styleClass="ui-button-sm" type="button" icon="fa fa-pencil" value="Editar"
+								title="Editar filtro personalizado" disabled="true" />
+							<p:commandButton id="btnFiltroEvento" styleClass="ui-button-sm sth-btn-filtro" icon="fa fa-filter" value="Filtro avanzado"
+								title="Filtros personalizados" actionListener="#{viewEventosPlataforma.abrirDialogFiltroEvento}"
+								process="@this panelFiltro" update="growl">
+								<p:ajax event="dialogReturn" listener="#{viewEventosPlataforma.onDialogFiltroEventoReturn}" process="@this" update="growl" />
+							</p:commandButton>
+						</div>
+					</p:panel>
+				</div>
+				</p:outputPanel>
+			</p:outputPanel>
 
 
 			<!-- Data table -->
-			<p:outputPanel  styleClass="h100">
+			<p:outputPanel styleClass="h100 sth-tabla-wrap">
 			<p:dataTable id="dataTable" var="dt" value="#{viewEventosPlataforma.listaDatos}" lazy="true"
 						 rows="#{sessionBean.paginacion}" emptyMessage="#{msg['error.emptyRows']}"
+						 styleClass="sth-tabla margin-top-10 min-h-0"
 						 scrollable="true" scrollHeight="100%"
                          paginator="true" paginatorPosition="bottom"
                          paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
@@ -293,7 +295,8 @@
 				<!-- Necesario para actualizar en controlador la fila seleccionada -->
 				<p:ajax event="rowSelect" global="false"/>
 				<p:ajax event="rowDblselect" oncomplete="triggerDblClick();" />
-				<p:ajax event="page" update=":form:dataTable"/>
+				<p:ajax event="page" update=":form:dataTable" oncomplete="setHeight(); ajustarHeaderScroll();" />
+				<p:ajax event="sort" oncomplete="setHeight(); ajustarHeaderScroll();" />
 
 				<!-- Columnas -->
 				<p:column headerText="#{msg['viewEventosPlataforma.headEvento']}" style="width:8% !important;" sortBy="#{dt.tipoEvento}">

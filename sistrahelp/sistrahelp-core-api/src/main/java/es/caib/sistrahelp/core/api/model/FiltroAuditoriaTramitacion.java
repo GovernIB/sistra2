@@ -63,13 +63,9 @@ public class FiltroAuditoriaTramitacion extends ModelApi {
 
 	private String rolAcceso;
 
-	private List<String> tiposErrores;
-	private List<String> tiposFirma;
-	private List<String> tiposPago;
-
-	private String textoTraza;
-
 	private String numRegistro;
+
+	private FiltroEventoAvanzado filtroEventoAvanzado;
 
 	public FiltroAuditoriaTramitacion() {
 		super();
@@ -142,13 +138,8 @@ public class FiltroAuditoriaTramitacion extends ModelApi {
 
 			this.tiposEventos = pFiltroAuditoriaTramitacion.getTiposEventos();
 
-			this.tiposErrores = pFiltroAuditoriaTramitacion.getTiposErrores();
-			this.textoTraza = pFiltroAuditoriaTramitacion.getTextoTraza();
-
-			this.tiposFirma = pFiltroAuditoriaTramitacion.getTiposFirma();
-			this.tiposPago = pFiltroAuditoriaTramitacion.getTiposPago();
-
 			this.numRegistro = pFiltroAuditoriaTramitacion.numRegistro;
+			this.filtroEventoAvanzado = pFiltroAuditoriaTramitacion.filtroEventoAvanzado;
 		}
 	}
 
@@ -351,6 +342,14 @@ public class FiltroAuditoriaTramitacion extends ModelApi {
 		this.numRegistro = numRegistro;
 	}
 
+	public FiltroEventoAvanzado getFiltroEventoAvanzado() {
+		return filtroEventoAvanzado;
+	}
+
+	public void setFiltroEventoAvanzado(FiltroEventoAvanzado filtroEventoAvanzado) {
+		this.filtroEventoAvanzado = filtroEventoAvanzado;
+	}
+
 	/**
 	 * @return the codSia
 	 */
@@ -440,37 +439,5 @@ public class FiltroAuditoriaTramitacion extends ModelApi {
 
 	public void setTiposEventos(List<TypeEvento> tiposEventos) {
 		this.tiposEventos = tiposEventos;
-	}
-
-	public List<String> getTiposErrores() {
-		return tiposErrores;
-	}
-
-	public void setTiposErrores(List<String> tiposErrores) {
-		this.tiposErrores = tiposErrores;
-	}
-
-	public String getTextoTraza() {
-		return textoTraza;
-	}
-
-	public void setTextoTraza(String textoTraza) {
-		this.textoTraza = textoTraza;
-	}
-
-	public List<String> getTiposFirma() {
-		return tiposFirma;
-	}
-
-	public void setTiposFirma(List<String> tiposFirma) {
-		this.tiposFirma = tiposFirma;
-	}
-
-	public List<String> getTiposPago() {
-		return tiposPago;
-	}
-
-	public void setTiposPago(List<String> tiposPago) {
-		this.tiposPago = tiposPago;
 	}
 }

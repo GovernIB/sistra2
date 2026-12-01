@@ -10,8 +10,7 @@ public enum TypeAccionPasoPagar implements TypeAccionPaso {
 
     /**
      * Iniciar pago electrónico. Parámetros entrada: idPago, reiniciar
-     * (opcional). Parámetros salida: url (url inicio pago) y simulado
-     * (TypeSiNo).
+     * (opcional). Parámetros salida: url (url inicio pago), sesionPago (DatosSesionPago), pagoAnteriorConfirmado (TypeSiNo).
      */
     INICIAR_PAGO,
     /**
@@ -20,13 +19,14 @@ public enum TypeAccionPasoPagar implements TypeAccionPaso {
      */
     CARTA_PAGO_PRESENCIAL,
     /**
-     * Cancelar pago iniciado. Parámetros entrada: idPago. Parámetros salida: no
-     * tiene.
+     * Cancelar pago iniciado. Parámetros entrada: idPago. Parámetros salida: sesionPago (DatosSesionPago),
+     * pagoActualVerificacion (PagoVerificacion), pagoAnteriorConfirmado (TypeSiNo).
      */
     CANCELAR_PAGO_INICIADO,
     /**
      * Realiza la verificación del pago de la pasarela. Parámetros entrada:
-     * idPago. Parámetros salida: verificacion (PagoVerificacion).
+     * idPago. Parámetros salida: sesionPago (DatosSesionPago),
+     *  pagoActualVerificacion (PagoVerificacion), pagoAnteriorConfirmado (TypeSiNo).
      */
     VERIFICAR_PAGO_PASARELA,
     /**

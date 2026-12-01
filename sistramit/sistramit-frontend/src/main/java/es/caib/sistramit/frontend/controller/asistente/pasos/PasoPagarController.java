@@ -1,5 +1,6 @@
 package es.caib.sistramit.frontend.controller.asistente.pasos;
 
+import es.caib.sistramit.frontend.model.types.TypeRespuestaJSON;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -58,19 +59,37 @@ public final class PasoPagarController extends TramitacionController {
 				TypeAccionPasoPagar.INICIAR_PAGO, params);
 		final String url = (String) rp.getParametroRetorno("url");
 		final TypeSiNo simulado = (TypeSiNo) rp.getParametroRetorno("simulado");
+		final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) rp.getParametroRetorno("pagoAnteriorConfirmado");
 
-		debug("Iniciar pago electronico - redireccion url: " + url);
+		debug("Iniciar pago electronico - pagoAnteriorConfirmado: " + pagoAnteriorConfirmado + " ,redireccion url: " + url + " ,simulado: " + simulado);
+
+		// Generamos respuesta (aprovechamos redireccion para redigir a pasarela de pago o recargar tramite si ya se ha confirmado pago)
+		TypeRespuestaJSON estado = TypeRespuestaJSON.SUCCESS;
+		String urlRedireccion = url;
+		String tituloMensaje = null;
+		String textoMensaje = null;
+
+		if (pagoAnteriorConfirmado.toBoolean()) {
+			estado = TypeRespuestaJSON.WARNING;
+			urlRedireccion = getUrlAsistente() + "/asistente/recargarTramite.html";
+			tituloMensaje = "atencion";
+			textoMensaje = "pagoAnteriorConfirmado";
+		} else if (simulado == TypeSiNo.SI) {
+			estado = TypeRespuestaJSON.WARNING;
+			tituloMensaje = "atencion";
+			textoMensaje = "pagoSimulado";
+		}
+
 		final RedireccionPago redireccion = new RedireccionPago();
-		redireccion.setUrl(url);
+		redireccion.setUrl(urlRedireccion);
 
 		final RespuestaJSON resPagar = new RespuestaJSON();
+		resPagar.setEstado(estado);
 		resPagar.setDatos(redireccion);
-		if (simulado == TypeSiNo.SI) {
-			final String tituloMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "atencion",
-					getIdioma());
-			final String textoMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "pagoSimulado",
-					getIdioma());
-			resPagar.setMensaje(new MensajeUsuario(tituloMensaje, textoMensaje));
+		if (tituloMensaje != null && textoMensaje != null) {
+			resPagar.setMensaje(new MensajeUsuario(
+					getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "atencion", getIdioma()),
+					getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "pagoAnteriorConfirmado", getIdioma())));
 		}
 		return generarJsonView(resPagar);
 
@@ -93,13 +112,30 @@ public final class PasoPagarController extends TramitacionController {
 		params.addParametroEntrada(PARAM_ID_PAGO, idPago);
 		final ResultadoAccionPaso ra = getFlujoTramitacionService().accionPaso(idSesionTramitacion, idPaso,
 				TypeAccionPasoPagar.CANCELAR_PAGO_INICIADO, params);
+		final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) ra.getParametroRetorno("pagoAnteriorConfirmado");
 
+		debug("Cancelar pago electronico - pagoAnteriorConfirmado: " + pagoAnteriorConfirmado);
+
+		// Generamos respuesta según casos:
+		//  - Si se ha detectado que sesion actual esta pagada se habrá generado excepción
+		//  - Si se ha detectado que hay un pago anterior confirmado se habrá actualizado paso
+		//  - Si no hay pago anterior confirmado se habrá cancelado sesion de pago y se informa al usuario
 		final RespuestaJSON resPagar = new RespuestaJSON();
-		final String tituloMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "atencion",
-				getIdioma());
-		final String textoMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "pagoCancelado",
-				getIdioma());
-		resPagar.setMensaje(new MensajeUsuario(tituloMensaje, textoMensaje));
+		if (pagoAnteriorConfirmado.toBoolean()) {
+			// - Pago anterior confirmado: se informa al usuario y se recarga el tramite
+			resPagar.setEstado(TypeRespuestaJSON.WARNING);
+			resPagar.setMensaje(new MensajeUsuario(
+					getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "atencion", getIdioma()),
+					getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "pagoAnteriorConfirmado", getIdioma())));
+			resPagar.setUrl(getUrlAsistente() + "/asistente/recargarTramite.html");
+		} else {
+			// - Pago no confirmado: se informa al usuario de que se cancela sesion pago
+			final String tituloMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "atencion",
+					getIdioma());
+			final String textoMensaje = getLiteralesFront().getLiteralFront(LiteralesFront.MENSAJES, "pagoCancelado",
+					getIdioma());
+			resPagar.setMensaje(new MensajeUsuario(tituloMensaje, textoMensaje));
+		}
 		return generarJsonView(resPagar);
 
 	}
@@ -123,17 +159,18 @@ public final class PasoPagarController extends TramitacionController {
 		params.addParametroEntrada(PARAM_ID_PAGO, idPago);
 		final ResultadoAccionPaso ra = getFlujoTramitacionService().accionPaso(idSesionTramitacion, idPaso,
 				TypeAccionPasoPagar.VERIFICAR_PAGO_PASARELA, params);
-		final PagoVerificacion verificacionPago = (PagoVerificacion) ra.getParametroRetorno("verificacion");
+		final PagoVerificacion pagoActualVerificacion = (PagoVerificacion) ra.getParametroRetorno("pagoActualVerificacion");
+		final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) ra.getParametroRetorno("pagoAnteriorConfirmado");
 
-		debug("Estado pago: Verificado = " + verificacionPago.getVerificado() + " - Realizado = "
-				+ verificacionPago.getRealizado());
+		debug("Estado pago: Verificado = " + pagoActualVerificacion.getVerificado() + " - Realizado = "
+				+ pagoActualVerificacion.getRealizado() + " - Pago anterior confirmado = " + pagoAnteriorConfirmado);
 
-		final MensajeAsistente ma = generarMensajeValidacionPago(verificacionPago);
+		MensajeAsistente ma = generarMensajeValidacionPago(pagoActualVerificacion, pagoAnteriorConfirmado);
 
 		final RespuestaJSON res = new RespuestaJSON();
 		res.setEstado(ma.getTipo());
 		res.setMensaje(ma.getMensaje());
-		res.setDatos(verificacionPago);
+		res.setDatos(pagoActualVerificacion);
 		return generarJsonView(res);
 
 	}

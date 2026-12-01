@@ -6,6 +6,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import es.caib.sistra2.commons.plugins.pago.api.DatosVerificarPago;
+import es.caib.sistramit.core.service.model.integracion.PagoComponentDatosVerificacion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -92,23 +94,18 @@ public final class PagoComponentImpl implements PagoComponent {
 	}
 
 	@Override
-	public PagoComponentVerificacion verificarPagoElectronico(final DatosSesionPago sesionPago,
-			final boolean debugEnabled) {
-
-		if (sesionPago.getPresentacion() != TypePresentacion.ELECTRONICA) {
-			throw new PagoException(
-					"El pagament no té presentació electrònica (tipus presentació: " + sesionPago.getPresentacion());
-		}
-
+	public PagoComponentVerificacion verificarPagoElectronico(String identificadorPago, String entidadId,
+															  final DatosVerificarPago datosVerificacion,
+															  final boolean simulado, final boolean debugEnabled) {
 		PagoComponentVerificacion res = null;
-		if (sesionPago.isSimulado()) {
-			res = verificarPagoElectronicoSimulado(sesionPago);
+		if (simulado) {
+			res = verificarPagoElectronicoSimulado(identificadorPago, entidadId, datosVerificacion);
 		} else {
-			res = verificarPagoElectronicoPasarela(sesionPago);
+			res = verificacionPagoElectronico(entidadId, identificadorPago, datosVerificacion);
 		}
-
 		return res;
 	}
+
 
 	@Override
 	public byte[] obtenerCartaPagoPresencial(final DatosSesionPago sesionPago, final boolean debugEnabled) {
@@ -217,62 +214,33 @@ public final class PagoComponentImpl implements PagoComponent {
 		return datosPago;
 	}
 
-	/**
-	 * Verifica pago electronico contra la pasarela.
-	 *
-	 * @param sesionPago
-	 *                       sesion pago
-	 * @return verificacion
-	 */
-	private PagoComponentVerificacion verificarPagoElectronicoPasarela(final DatosSesionPago sesionPago) {
-		try {
-			final IComponentePagoPlugin plugin = obtenerPlugin(sesionPago.getEntidadId());
-
-			// Verifica pago
-			final EstadoPago resPlg = plugin.verificarPagoElectronico(sesionPago.getIdentificadorPago());
-
-			// Obtiene justificante si esta pagado
-			byte[] justif = null;
-			if (resPlg.getEstado() == TypeEstadoPago.PAGADO) {
-				justif = plugin.obtenerJustificantePagoElectronico(sesionPago.getIdentificadorPago());
-			}
-
-			// Devuelve verificacion y justificante
-			final PagoComponentVerificacion res = new PagoComponentVerificacion();
-			res.setVerificado(resPlg.getEstado() != TypeEstadoPago.DESCONOCIDO);
-			res.setPagado(resPlg.getEstado() == TypeEstadoPago.PAGADO);
-			res.setFechaPago(resPlg.getFechaPago());
-			res.setLocalizador(resPlg.getLocalizador());
-			res.setMetodoPago(resPlg.getMetodoPago());
-			res.setJustificantePDF(justif);
-			res.setCodigoError(resPlg.getCodigoErrorPasarela());
-			res.setMensajeError(resPlg.getMensajeErrorPasarela());
-			return res;
-		} catch (final PagoPluginException e) {
-			throw new PagoException("Excepció al iniciar pagament electrònic: " + e.getMessage(), e);
-		}
-	}
 
 	/**
 	 * Verifica pago electronico de forma simulada (indica como pagado).
-	 *
-	 * @param sesionPago
-	 *                       sesion pago
+	 * @param entidadId
+	 *                       id entidad
+	 * @param identificadorPago
+	 *                       identificador pago
+	 * @param datosVerificacion
+	 *                       datos verificacion
 	 * @return verificacion
 	 */
-	private PagoComponentVerificacion verificarPagoElectronicoSimulado(final DatosSesionPago sesionPago) {
+	private PagoComponentVerificacion verificarPagoElectronicoSimulado(String entidadId, String identificadorPago,
+																	   DatosVerificarPago datosVerificacion) {
 
 		final boolean verificado = true;
 		final boolean realizado = true;
 
 		final PagoComponentVerificacion res = new PagoComponentVerificacion();
+		res.setIdentificador(identificadorPago);
 		res.setVerificado(verificado);
 		res.setPagado(realizado);
+		res.setDatosCorrectos(true);
 
 		if (verificado && realizado) {
 			res.setLocalizador(System.currentTimeMillis() + "");
 			res.setMetodoPago("TJ");
-			res.setJustificantePDF(generaPdfMock(sesionPago));
+			res.setJustificantePDF(generaPdfMock(datosVerificacion));
 		}
 
 		if (verificado && !realizado) {
@@ -287,11 +255,11 @@ public final class PagoComponentImpl implements PagoComponent {
 	/**
 	 * Genera PDF mock.
 	 *
-	 * @param sesionPago
+	 * @param datosVerificacion
 	 *
 	 * @return pdf
 	 */
-	private byte[] generaPdfMock(final DatosSesionPago sesionPago) {
+	private byte[] generaPdfMock(final DatosVerificarPago datosVerificacion) {
 		// Genera PDF con datos pago
 		try {
 			final FormularioPdf formularioPdf = new FormularioPdf();
@@ -302,14 +270,15 @@ public final class PagoComponentImpl implements PagoComponent {
 			final List<Linea> lineas = new ArrayList<Linea>();
 			formularioPdf.setLineas(lineas);
 
-			generaPdfMockLinea(lineas, "MODEL", sesionPago.getModelo());
-			generaPdfMockLinea(lineas, "TAXA", sesionPago.getTasaId());
-			generaPdfMockLinea(lineas, "CONCEPTE", sesionPago.getConcepto());
+			/*
+			generaPdfMockLinea(lineas, "MODEL", datosVerificacion.getModelo());
+			generaPdfMockLinea(lineas, "TAXA", datosVerificacion.getTasaId());
+			generaPdfMockLinea(lineas, "CONCEPTE", datosVerificacion.getConcepto());
 			generaPdfMockLinea(lineas, "SUBJECTE",
-					sesionPago.getSujetoPasivo().getNif() + " - " + sesionPago.getSujetoPasivo().getNombre());
-			generaPdfMockLinea(lineas, "IMPORT (CENTS)", Integer.toString(sesionPago.getImporte()));
-			generaPdfMockLinea(lineas, "MULTIPLICADOR", Integer.toString(sesionPago.getMultiplicador()));
-
+					datosVerificacion.getSujetoPasivoNif() + " - " + datosVerificacion.getSujetoPasivoNombre());
+			generaPdfMockLinea(lineas, "IMPORT (CENTS)", Integer.toString(datosVerificacion.getImporte()));
+			generaPdfMockLinea(lineas, "MULTIPLICADOR", Integer.toString(datosVerificacion.getMultiplicador()));
+			 */
 
 			// Generar PDF
 			final GeneradorPdf generadorPdf = new GeneradorPdf();
@@ -364,7 +333,15 @@ public final class PagoComponentImpl implements PagoComponent {
 	 * @return carta pago
 	 */
 	private byte[] obtenerCartaPagoPresencialSimulado(final DatosSesionPago sesionPago) {
-		return generaPdfMock(sesionPago);
+        DatosVerificarPago dv = new DatosVerificarPago();
+		dv.setModelo(sesionPago.getModelo());
+		dv.setTasaId(sesionPago.getTasaId());
+		dv.setConcepto(sesionPago.getConcepto());
+		dv.setSujetoPasivoNif(sesionPago.getSujetoPasivo().getNif());
+		dv.setSujetoPasivoNombre(sesionPago.getSujetoPasivo().getNombre());
+		dv.setImporte(sesionPago.getImporte());
+		dv.setMultiplicador(sesionPago.getMultiplicador());
+        return generaPdfMock(dv);
 	}
 
 	/**
@@ -378,6 +355,52 @@ public final class PagoComponentImpl implements PagoComponent {
 		final IComponentePagoPlugin plugin = obtenerPlugin(sesionPago.getEntidadId());
 		final DatosPago datosPago = crearDatosPago(sesionPago);
 		return plugin.obtenerCartaPagoPresencial(datosPago);
+	}
+
+	/**
+	 * Verifica pago electronico.
+	 *
+	 @param entidadId
+	  *                       id entidad
+	  * @param identificadorPago
+	 *                       identificador pago
+	 * @param datosVerificacion
+	 *                       datos verificacion
+	 * @return verificacion pago
+	 * @throws PagoPluginException
+	 */
+	private PagoComponentVerificacion verificacionPagoElectronico(String entidadId, String identificadorPago,
+																  DatosVerificarPago datosVerificacion){
+
+		try {
+			// Obtiene plugin
+			final IComponentePagoPlugin plugin = obtenerPlugin(entidadId);
+
+			// Verifica pago
+            final EstadoPago resPlg = plugin.verificarPagoElectronico(identificadorPago, datosVerificacion);
+
+			// Obtiene justificante si esta pagado
+			byte[] justif = null;
+			if (resPlg.getEstado() == TypeEstadoPago.PAGADO) {
+				justif = plugin.obtenerJustificantePagoElectronico(identificadorPago);
+			}
+
+			// Devuelve verificacion y justificante
+			final PagoComponentVerificacion res = new PagoComponentVerificacion();
+			res.setDatosCorrectos(resPlg.isDatosCorrectos());
+			res.setIdentificador(identificadorPago);
+			res.setVerificado(resPlg.getEstado() != TypeEstadoPago.DESCONOCIDO);
+			res.setPagado(resPlg.getEstado() == TypeEstadoPago.PAGADO);
+			res.setFechaPago(resPlg.getFechaPago());
+			res.setLocalizador(resPlg.getLocalizador());
+			res.setMetodoPago(resPlg.getMetodoPago());
+			res.setJustificantePDF(justif);
+			res.setCodigoError(resPlg.getCodigoErrorPasarela());
+			res.setMensajeError(resPlg.getMensajeErrorPasarela());
+			return res;
+		} catch (final PagoPluginException e) {
+			throw new PagoException("Excepció al iniciar pagament electrònic: " + e.getMessage(), e);
+		}
 	}
 
 }

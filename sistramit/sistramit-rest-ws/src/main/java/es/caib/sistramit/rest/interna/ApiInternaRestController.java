@@ -3,6 +3,7 @@ package es.caib.sistramit.rest.interna;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +23,7 @@ import es.caib.sistra2.commons.utils.JSONUtilException;
 import es.caib.sistramit.core.api.exception.ErrorJsonException;
 import es.caib.sistramit.core.api.model.flujo.types.TypeSoporteEstado;
 import es.caib.sistramit.core.api.model.security.types.TypeAutenticacion;
+import es.caib.sistramit.core.api.model.system.types.TypeDatoFiltroEvento;
 import es.caib.sistramit.core.api.model.system.types.TypeEvento;
 import es.caib.sistramit.core.api.model.system.types.TypeInvalidacion;
 import es.caib.sistramit.core.api.model.system.types.TypeTramitePersistencia;
@@ -488,24 +490,16 @@ public class ApiInternaRestController {
 	    return restApiInternaService.listarTiposErrorAuditoria(eventoPlataforma, filtro);
 	}
 
-	@ApiOperation(value = "listar métodos de firma", notes = "listar métodos de firma disponibles", response = String.class, responseContainer = "List")
-	@RequestMapping(value = "/auditoria/listarMetodosFirma", method = RequestMethod.POST)
-	public List<String> obtenerMetodosFirma(@RequestBody Map<String, Object> params) {
+	@ApiOperation(value = "listar valores de filtro de evento", notes = "devuelve códigos de error, claves o valores de propiedades de un tipo de evento", response = String.class, responseContainer = "List")
+	@RequestMapping(value = "/auditoria/listarValoresFiltro", method = RequestMethod.POST)
+	public List<String> listarValoresFiltro(@RequestBody Map<String, Object> params) {
 	    String tipoEvento = (String) params.get("tipoEvento");
+	    TypeDatoFiltroEvento tipoDato = TypeDatoFiltroEvento.valueOf((String) params.get("tipoDato"));
+	    String clavePropiedad = (String) params.get("clavePropiedad");
 
 	    FiltroEventoAuditoria filtro = mapearFiltro(params);
 
-	    return restApiInternaService.listarMetodosFirma(tipoEvento, filtro);
-	}
-
-	@ApiOperation(value = "listar métodos de pago", notes = "listar métodos de pago disponibles", response = String.class, responseContainer = "List")
-	@RequestMapping(value = "/auditoria/listarMetodosPago", method = RequestMethod.POST)
-	public List<String> obtenerMetodosPago(@RequestBody Map<String, Object> params) {
-	    String tipoEvento = (String) params.get("tipoEvento");
-
-	    FiltroEventoAuditoria filtro = mapearFiltro(params);
-
-	    return restApiInternaService.listarMetodosPago(tipoEvento, filtro);
+	    return restApiInternaService.listarValoresFiltroEvento(tipoEvento, tipoDato, clavePropiedad, filtro);
 	}
 
 	/**
@@ -521,6 +515,7 @@ public class ApiInternaRestController {
 	    f.setIdTramite((String) params.get("f_idTra"));
 	    f.setCodSia((String) params.get("f_sia"));
 	    f.setIdProcedimientoCP((String) params.get("f_proc"));
+	    f.setErrorPlataforma(Boolean.TRUE.equals(params.get("f_errorPlataforma")));
 	    if (params.get("f_iniciadoPor") instanceof String) {
 	    	try {
 	    		f.setIniciadoPor(TypeIniciadoPor.valueOf((String) params.get("f_iniciadoPor")));
@@ -545,7 +540,46 @@ public class ApiInternaRestController {
 	    if (params.get("f_fDesde") != null) f.setFechaDesde(new Date(((Number) params.get("f_fDesde")).longValue()));
 	    if (params.get("f_fHasta") != null) f.setFechaHasta(new Date(((Number) params.get("f_fHasta")).longValue()));
 
+	    // Filtro de evento avanzado
+	    if (params.get("f_eventoAvanzado") instanceof Map) {
+	        f.setFiltroEventoAvanzado(mapearFiltroEventoAvanzado((Map<String, Object>) params.get("f_eventoAvanzado")));
+	    }
+
 	    return f;
+	}
+
+	/**
+	 * Reconstruye el filtro de evento avanzado a partir del mapa recibido.
+	 */
+	private FiltroEventoAvanzado mapearFiltroEventoAvanzado(Map<String, Object> params) {
+	    FiltroEventoAvanzado ea = new FiltroEventoAvanzado();
+
+	    if (params.get("tipoEvento") instanceof String) {
+	        ea.setTipoEvento(TypeEvento.valueOf((String) params.get("tipoEvento")));
+	    }
+
+	    if (params.get("codigosError") instanceof List) {
+	        ea.setCodigosError((List<String>) params.get("codigosError"));
+	    }
+
+	    if (params.get("propiedades") instanceof Map) {
+	        Map<String, String> propiedades = new LinkedHashMap<String, String>();
+	        for (Map.Entry<?, ?> entrada : ((Map<?, ?>) params.get("propiedades")).entrySet()) {
+	            if (entrada.getKey() != null && entrada.getValue() != null) {
+	                propiedades.put(String.valueOf(entrada.getKey()), String.valueOf(entrada.getValue()));
+	            }
+	        }
+	        ea.setPropiedades(propiedades);
+	    }
+
+	    ea.setTraza(textoNoVacio((String) params.get("traza")));
+	    ea.setDescripcion(textoNoVacio((String) params.get("descripcion")));
+
+	    return ea;
+	}
+
+	private String textoNoVacio(String texto) {
+	    return texto == null || texto.trim().isEmpty() ? null : texto.trim();
 	}
 
 	/**
@@ -632,7 +666,7 @@ public class ApiInternaRestController {
 				filtro.setEvento(TypeEvento.valueOf(pRFiltro.getEvento()));
 			}
 
-			if(!pRFiltro.getTiposEventos().isEmpty()){
+			if (pRFiltro.getTiposEventos() != null && !pRFiltro.getTiposEventos().isEmpty()) {
 				filtro.setTiposEventos(new ArrayList<>());
 
 				for(final String tipoEvento : pRFiltro.getTiposEventos()){
@@ -666,12 +700,11 @@ public class ApiInternaRestController {
 				filtro.setRolAcceso(pRFiltro.getRolAcceso());
 			}
 
-			filtro.setTiposErrores(pRFiltro.getTiposErrores());
-			filtro.setTextoTraza(pRFiltro.getTextoTraza());
-
-			filtro.setTiposFirma(pRFiltro.getTiposFirma());
-			filtro.setTiposPago(pRFiltro.getTiposPago());
 			filtro.setNumRegistro(pRFiltro.getNumRegistro());
+
+			if (pRFiltro.getFiltroEventoAvanzado() != null) {
+				filtro.setFiltroEventoAvanzado(mapearFiltroEventoAvanzado(pRFiltro.getFiltroEventoAvanzado()));
+			}
 		}
 
 		return filtro;

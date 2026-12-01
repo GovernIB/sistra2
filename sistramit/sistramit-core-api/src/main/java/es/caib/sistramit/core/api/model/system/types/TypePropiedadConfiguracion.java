@@ -68,6 +68,10 @@ public enum TypePropiedadConfiguracion {
 
 	/** Max. número a recuperar. */
 	PERDIDA_CLAVE_NUMMAXTRAMITES("sistrahelp.perdidaClave.numMaxTramites"),
+	/** Máximo número de valores a devolver en el filtro de eventos. */
+	FILTRO_EVENTO_MAX_VALORES("sistrahelp.filtroEvento.maxValores"),
+	/** Máximo número de registros (más recientes) a analizar por tipo de evento en el filtro de eventos. */
+	FILTRO_EVENTO_MAX_REGISTROS("sistrahelp.filtroEvento.maxRegistros"),
 	/**
 	 * Propiedades en la purga.
 	 */

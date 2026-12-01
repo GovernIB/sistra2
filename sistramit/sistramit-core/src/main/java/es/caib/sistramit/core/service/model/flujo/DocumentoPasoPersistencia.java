@@ -73,6 +73,10 @@ public final class DocumentoPasoPersistencia implements Serializable {
 	 */
 	private String pagoIdentificador;
 	/**
+	 * Para pagos indica los identificadores de pago anteriores.
+	 */
+	private List<String> pagoIdentificadoresAnteriores;
+	/**
 	 * Para pagos incorrectos indica el estado incorrecto.
 	 */
 	private TypeEstadoPagoIncorrecto pagoEstadoIncorrecto;
@@ -744,6 +748,25 @@ public final class DocumentoPasoPersistencia implements Serializable {
 	 */
 	public void setAnexoAnexadoFirmado(final TypeSiNo anexoAnexadoFirmado) {
 		this.anexoAnexadoFirmado = anexoAnexadoFirmado;
+	}
+
+	/**
+	 * Método de acceso a pagoLocalizadoresAnteriores.
+	 *
+	 * @return pagoLocalizadoresAnteriores
+	 */
+	public List<String> getPagoIdentificadoresAnteriores() {
+		return pagoIdentificadoresAnteriores;
+	}
+
+	/**
+	 * Método para establecer pagoLocalizadoresAnteriores.
+	 *
+	 * @param pagoIdentificadoresAnteriores
+	 *                                   pagoLocalizadoresAnteriores a establecer
+	 */
+	public void setPagoIdentificadoresAnteriores(final List<String> pagoIdentificadoresAnteriores) {
+		this.pagoIdentificadoresAnteriores = pagoIdentificadoresAnteriores;
 	}
 
 }

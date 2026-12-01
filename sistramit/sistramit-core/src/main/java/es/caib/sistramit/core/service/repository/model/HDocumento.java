@@ -113,6 +113,10 @@ public class HDocumento implements IModelApi {
 	@Column(name = "DTP_PAGIDE")
 	private String pagoIdentificador;
 
+	/** Atributo pago localizadores de pago anteriores. */
+	@Column(name = "DTP_PAGOIDA")
+	private String pagoLocalizadoresAnteriores;
+
 	/** Atributo pago estado incorrecto. */
 	@Column(name = "DTP_PAGEST")
 	private String pagoEstadoIncorrecto;
@@ -635,12 +639,21 @@ public class HDocumento implements IModelApi {
 		documento.setEstado(TypeEstadoDocumento.fromString(hDocumento.getEstado()));
 		documento.setId(hDocumento.getId());
 		documento.setInstancia(pInstancia);
-		documento.setPagoEstadoIncorrecto(TypeEstadoPagoIncorrecto.fromString(hDocumento.getPagoEstadoIncorrecto()));
 
+		documento.setPagoEstadoIncorrecto(TypeEstadoPagoIncorrecto.fromString(hDocumento.getPagoEstadoIncorrecto()));
 		documento.setPagoErrorPasarela(hDocumento.getPagoErrorPasarela());
 		documento.setPagoMensajeErrorPasarela(hDocumento.getPagoMensajeErrorPasarela());
 		documento.setPagoNifSujetoPasivo(hDocumento.getPagoNifSujetoPasivo());
 		documento.setPagoIdentificador(hDocumento.getPagoIdentificador());
+		List<String> localizadoresList = new ArrayList<>();
+		if (hDocumento.getPagoLocalizadoresAnteriores() != null && !hDocumento.getPagoLocalizadoresAnteriores().isEmpty()) {
+			String[] localizadoresArray = hDocumento.getPagoLocalizadoresAnteriores().split(";");
+			for (String localizador : localizadoresArray) {
+				localizadoresList.add(localizador.trim());
+			}
+		}
+		documento.setPagoIdentificadoresAnteriores(localizadoresList);
+
 		documento.setTipo(TypeDocumentoPersistencia.fromString(hDocumento.getTipo()));
 
 		documento.setAnexoNombreFichero(hDocumento.getAnexoNombreFichero());
@@ -826,6 +839,11 @@ public class HDocumento implements IModelApi {
 		}
 		d.setPagoNifSujetoPasivo(documento.getPagoNifSujetoPasivo());
 		d.setPagoIdentificador(documento.getPagoIdentificador());
+		if (documento.getPagoIdentificadoresAnteriores() != null && !documento.getPagoIdentificadoresAnteriores().isEmpty()) {
+			d.setPagoLocalizadoresAnteriores(String.join(";", documento.getPagoIdentificadoresAnteriores()));
+		} else {
+			d.setPagoLocalizadoresAnteriores(null);
+		}
 		if (documento.getRegistroResultado() != null) {
 			d.setRegistroResultado(documento.getRegistroResultado().toString());
 		} else {
@@ -1002,4 +1020,22 @@ public class HDocumento implements IModelApi {
 		this.anexoAnexadoFirmado = anexoAnexadoFirmado;
 	}
 
+	/**
+	 * Método de acceso a pagoLocalizadoresAnteriores.
+	 *
+	 * @return pagoLocalizadoresAnteriores
+	 */
+	public String getPagoLocalizadoresAnteriores() {
+		return pagoLocalizadoresAnteriores;
+	}
+
+	/**
+	 * Método para establecer pagoLocalizadoresAnteriores.
+	 *
+	 * @param pagoLocalizadoresAnteriores
+	 *                                   pagoLocalizadoresAnteriores a establecer
+	 */
+	public void setPagoLocalizadoresAnteriores(final String pagoLocalizadoresAnteriores) {
+		this.pagoLocalizadoresAnteriores = pagoLocalizadoresAnteriores;
+	}
 }

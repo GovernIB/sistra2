@@ -237,7 +237,9 @@ public class ViewSeccionesReutilizables extends ViewControllerBase {
 		Long idSeccion = datoSeleccionado.getCodigo();
 		buscar();
 		seleccionarByCodigo(idSeccion);
-		editar();
+		if (verificarFilaSeleccionada()) {
+			PrimeFaces.current().ajax().addCallbackParam("abrirSeccion", true);
+		}
 
 	}
 

@@ -92,14 +92,12 @@ public final class AuditorEventosFlujoTramitacionImpl implements AuditorEventosF
 				evento.setDescripcion("irAPaso: " + TypePaso.fromString((String) pArgumentos[1]).name());
 				eventosFlujo.add(evento);
 			}
-
 			// Evento ir a paso actual
 			if ("irAPasoActual".equals(pMetodo)) {
 				final EventoAuditoria evento = crearEvento(TypeEvento.DEBUG_FLUJO, idSesionTramitacion);
 				evento.setDescripcion("irAPasoActual");
 				eventosFlujo.add(evento);
 			}
-
 			// Evento accion paso
 			if ("accionPaso".equals(pMetodo)) {
 				final EventoAuditoria evento = crearEvento(TypeEvento.DEBUG_FLUJO, idSesionTramitacion);
@@ -113,7 +111,6 @@ public final class AuditorEventosFlujoTramitacionImpl implements AuditorEventosF
 		if ("accionPaso".equals(pMetodo)) {
 			final TypeAccionPaso accionPaso = (TypeAccionPaso) pArgumentos[ConstantesNumero.N2];
 			final ParametrosAccionPaso parametrosPaso = (ParametrosAccionPaso) pArgumentos[ConstantesNumero.N3];
-
 			// Evento inicio pago
 			if (accionPaso instanceof TypeAccionPasoPagar
 					&& ((TypeAccionPasoPagar) accionPaso) == TypeAccionPasoPagar.INICIAR_PAGO) {
@@ -121,7 +118,6 @@ public final class AuditorEventosFlujoTramitacionImpl implements AuditorEventosF
 						idSesionTramitacion);
 				eventosFlujo.add(eventoFormulario);
 			}
-
 			// Evento inicio registro
 			if (accionPaso instanceof TypeAccionPasoRegistrar
 					&& ((TypeAccionPasoRegistrar) accionPaso) == TypeAccionPasoRegistrar.INICIAR_SESION_REGISTRO) {
@@ -419,31 +415,53 @@ public final class AuditorEventosFlujoTramitacionImpl implements AuditorEventosF
 
 		// Evento pago
 		if (accionPaso instanceof TypeAccionPasoPagar) {
-			// Pago electronico
-			if (((TypeAccionPasoPagar) accionPaso) == TypeAccionPasoPagar.VERIFICAR_PAGO_PASARELA) {
-				final PagoVerificacion pv = (PagoVerificacion) respuestaAccionPaso.getParametroRetorno("verificacion");
+			// Iniciar pago
+			if (((TypeAccionPasoPagar) accionPaso) == TypeAccionPasoPagar.INICIAR_PAGO) {
 				final DatosSesionPago sp = (DatosSesionPago) respuestaAccionPaso.getParametroRetorno("sesionPago");
-				TypeEvento eventoPago = null;
-				if (pv.getRealizado() == TypeSiNo.SI) {
-					eventoPago = TypeEvento.PAGO_ELECTRONICO_VERIFICADO;
-				} else {
-					eventoPago = TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO;
+				final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) respuestaAccionPaso.getParametroRetorno("pagoAnteriorConfirmado");
+				// Si se ha detectado pago anterior confirmado generamos evento de pago realizado
+				if (pagoAnteriorConfirmado == TypeSiNo.SI) {
+					final EventoAuditoria eventoPagoTramite = crearEventoPago(TypeEvento.PAGO_ELECTRONICO_VERIFICADO, idSesionTramitacion, sp);
+					eventoPagoTramite.getPropiedadesEvento().addPropiedad(
+							TypeParametroEvento.PAGO_ANTERIOR_CONFIRMADO.toString(),
+							"SI");
+					eventos.add(eventoPagoTramite);
 				}
-				final EventoAuditoria eventoPagoTramite = crearEventoPago(eventoPago, idSesionTramitacion, sp);
-				// Para no realizado añadimos localizador y metodo pago
-				if (pv.getRealizado() == TypeSiNo.NO ) {
-					if (StringUtils.isNotBlank(pv.getMetodoPago())) {
+			}
+			// Verificar pago pasarela
+			if (((TypeAccionPasoPagar) accionPaso) == TypeAccionPasoPagar.VERIFICAR_PAGO_PASARELA) {
+				final PagoVerificacion pagoActualVerificacion = (PagoVerificacion) respuestaAccionPaso.getParametroRetorno("pagoActualVerificacion");
+				final DatosSesionPago sp = (DatosSesionPago) respuestaAccionPaso.getParametroRetorno("sesionPago");
+				final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) respuestaAccionPaso.getParametroRetorno("pagoAnteriorConfirmado");
+				// Pago realizado: actual realizado o pago anterior confirmado
+				boolean pagoRealizado = pagoAnteriorConfirmado == TypeSiNo.SI ||
+						pagoActualVerificacion.getRealizado() == TypeSiNo.SI;
+				final EventoAuditoria eventoPagoTramite = crearEventoPago(
+						pagoRealizado ? TypeEvento.PAGO_ELECTRONICO_VERIFICADO : TypeEvento.PAGO_ELECTRONICO_NO_VERIFICADO,
+						idSesionTramitacion, sp);
+				// Pago no realizado: añadimos localizador y metodo pago de la verificacion pago actual
+				if (!pagoRealizado) {
+					if (StringUtils.isNotBlank(pagoActualVerificacion.getMetodoPago())) {
 						eventoPagoTramite.getPropiedadesEvento().addPropiedad(TypeParametroEvento.PAGO_METODO.toString(),
-								pv.getMetodoPago());
+								pagoActualVerificacion.getMetodoPago());
 					}
-					if (StringUtils.isNotBlank(pv.getLocalizador())) {
+					if (StringUtils.isNotBlank(pagoActualVerificacion.getLocalizador())) {
 						eventoPagoTramite.getPropiedadesEvento().addPropiedad(TypeParametroEvento.PAGO_LOCALIZADOR.toString(),
-								pv.getLocalizador());
+								pagoActualVerificacion.getLocalizador());
 					}
 				}
-				// Añade mensaje error pasarela
-				if (pv.getEstadoIncorrecto() != null) {
-					eventoPagoTramite.getPropiedadesEvento().addPropiedad(TypeParametroEvento.PAGO_ERROR.toString(), pv.getEstadoIncorrecto().getCodigoErrorPasarela() + "-" + pv.getEstadoIncorrecto().getMensajeErrorPasarela());
+				// Pago anterior confirmado (añadimos propiedad indicando que se ha detectado pago anterior confirmado)
+				if (pagoAnteriorConfirmado == TypeSiNo.SI) {
+					eventoPagoTramite.getPropiedadesEvento().addPropiedad(
+							TypeParametroEvento.PAGO_ANTERIOR_CONFIRMADO.toString(),
+							"SI");
+				} else {
+					// Añade mensaje error pasarela en caso de que exista
+					if (pagoActualVerificacion.getEstadoIncorrecto() != null) {
+						eventoPagoTramite.getPropiedadesEvento().addPropiedad(
+								TypeParametroEvento.PAGO_ERROR.toString(),
+								pagoActualVerificacion.getEstadoIncorrecto().getCodigoErrorPasarela() + "-" + pagoActualVerificacion.getEstadoIncorrecto().getMensajeErrorPasarela());
+					}
 				}
 				eventos.add(eventoPagoTramite);
 			}
@@ -456,18 +474,34 @@ public final class AuditorEventosFlujoTramitacionImpl implements AuditorEventosF
 			}
 			// Cancelar pago
 			if (((TypeAccionPasoPagar) accionPaso) == TypeAccionPasoPagar.CANCELAR_PAGO_INICIADO) {
-				final DatosSesionPago sp = (DatosSesionPago) respuestaAccionPaso.getParametroRetorno("sesionPago");
-				final PagoVerificacion pv = (PagoVerificacion) respuestaAccionPaso.getParametroRetorno("verificacion");
-				final EventoAuditoria eventoPagoTramite = crearEventoPago(TypeEvento.PAGO_CANCELADO,
+				final DatosSesionPago sp = (DatosSesionPago) respuestaAccionPaso
+															.getParametroRetorno("sesionPago");
+				final PagoVerificacion pagoActualVerificacion = (PagoVerificacion) respuestaAccionPaso
+															.getParametroRetorno("pagoActualVerificacion");
+				final TypeSiNo pagoAnteriorConfirmado = (TypeSiNo) respuestaAccionPaso
+															.getParametroRetorno("pagoAnteriorConfirmado");
+
+				// Casuisticas:
+				// - Si al cancelar se verifica que pago actual esta realizado genera excepcion indicado que se debe
+				// 	 verificar pago para continuar (aqui no entraria en este caso)
+				// - Si al cancelar se verifica que pago anterior esta confirmado actualiza datos para establecer como
+				// 	 pagado --> habría que generar evento de pago realizado
+				// - En otro caso cancela pago
+				final EventoAuditoria eventoPagoTramite = crearEventoPago(
+						pagoAnteriorConfirmado == TypeSiNo.SI ? TypeEvento.PAGO_ELECTRONICO_VERIFICADO : TypeEvento.PAGO_CANCELADO,
 						idSesionTramitacion, sp);
-				if (pv != null && pv.getRealizado() == TypeSiNo.NO ) {
-					if (StringUtils.isNotBlank(pv.getMetodoPago())) {
+				if (pagoAnteriorConfirmado == TypeSiNo.SI) {
+					eventoPagoTramite.getPropiedadesEvento().addPropiedad(
+							TypeParametroEvento.PAGO_ANTERIOR_CONFIRMADO.toString(),
+							"SI");
+				} else {
+					if (StringUtils.isNotBlank(pagoActualVerificacion.getMetodoPago())) {
 						eventoPagoTramite.getPropiedadesEvento().addPropiedad(TypeParametroEvento.PAGO_METODO.toString(),
-								pv.getMetodoPago());
+								pagoActualVerificacion.getMetodoPago());
 					}
-					if (StringUtils.isNotBlank(pv.getLocalizador())) {
+					if (StringUtils.isNotBlank(pagoActualVerificacion.getLocalizador())) {
 						eventoPagoTramite.getPropiedadesEvento().addPropiedad(TypeParametroEvento.PAGO_LOCALIZADOR.toString(),
-								pv.getLocalizador());
+								pagoActualVerificacion.getLocalizador());
 					}
 				}
 				eventos.add(eventoPagoTramite);

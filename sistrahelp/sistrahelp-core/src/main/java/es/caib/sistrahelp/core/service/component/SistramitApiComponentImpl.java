@@ -95,18 +95,18 @@ public final class SistramitApiComponentImpl implements SistramitApiComponent {
 		try {
 			response = restTemplate.postForEntity(getUrl() + "/auditoria/evento", request, ROUTEventoAuditoria.class);
 		} catch (Exception e) {
-
+			throw new IllegalStateException("Error al consultar los eventos de auditoria", e);
 		}
 
 		if (response != null && response.getStatusCodeValue() == 200) {
 			rResultado = response.getBody();
 		} else {
-			rResultado = new ROUTEventoAuditoria();
-			rResultado.setListaEventos(null);
-			rResultado.setNumElementos((long) 0);
+			throw new IllegalStateException("Respuesta no valida al consultar los eventos de auditoria");
 		}
 
-		if (rResultado != null) {
+		if (rResultado == null) {
+			throw new IllegalStateException("Respuesta vacia al consultar los eventos de auditoria");
+		} else {
 			resultado = new ResultadoEventoAuditoria();
 
 			if (pFiltroBusqueda != null && pFiltroBusqueda.isSoloContar()) {
@@ -114,8 +114,8 @@ public final class SistramitApiComponentImpl implements SistramitApiComponent {
 			} else {
 				listaREventos = rResultado.getListaEventos();
 
+				resultado.setListaEventos(new ArrayList<>());
 				if (listaREventos != null) {
-					resultado.setListaEventos(new ArrayList<>());
 					// auditoria
 					for (final REventoAuditoria rEventoAuditoria : listaREventos) {
 						resultado.getListaEventos().add(convierteEventoAuditoria(rEventoAuditoria));
@@ -791,27 +791,20 @@ public final class SistramitApiComponentImpl implements SistramitApiComponent {
 	}
 
 	@Override
-	public List<String> listarMetodosFirma(String tipoEvento, Object filtro) {
-	    // Preparamos parámetros
-	    Map<String, Object> params = new HashMap<>();
-	    params.put("tipoEvento", tipoEvento);
+	public List<String> listarValoresFiltroEvento(String tipoEvento, String tipoDato, String clavePropiedad,
+			Object filtro) {
+		Map<String, Object> params = new HashMap<>();
+	    params.put("tipoEvento", TypeEvento.valueOf(tipoEvento).toString());
+	    params.put("tipoDato", tipoDato);
+	    params.put("clavePropiedad", clavePropiedad);
 
-	    // Añadimos todos los campos del filtro
 	    mapearFiltroAParams(filtro, params);
 
-	    return obtenerListadoGenerico("/auditoria/listarMetodosFirma", params);
-	}
+	    if (filtro instanceof FiltroAuditoriaTramitacion) {
+	        params.put("f_errorPlataforma", ((FiltroAuditoriaTramitacion) filtro).isErrorPlataforma());
+	    }
 
-	@Override
-	public List<String> listarMetodosPago(String tipoEvento, Object filtro) {
-	    // Preparamos parámetros
-	    Map<String, Object> params = new HashMap<>();
-	    params.put("tipoEvento", tipoEvento);
-
-	    // Añadimos todos los campos del filtro
-	    mapearFiltroAParams(filtro, params);
-
-	    return obtenerListadoGenerico("/auditoria/listarMetodosPago", params);
+	    return obtenerListadoGenerico("/auditoria/listarValoresFiltro", params);
 	}
 
 	/**
@@ -838,6 +831,18 @@ public final class SistramitApiComponentImpl implements SistramitApiComponent {
 	        // Mapeo de fechas
 	        params.put("f_fDesde", f.getFechaDesde() != null ? f.getFechaDesde().getTime() : null);
 	        params.put("f_fHasta", f.getFechaHasta() != null ? f.getFechaHasta().getTime() : null);
+
+	        // Mapeo del filtro de evento avanzado
+	        FiltroEventoAvanzado ea = f.getFiltroEventoAvanzado();
+	        if (ea != null) {
+	            Map<String, Object> eventoAvanzado = new HashMap<>();
+	            eventoAvanzado.put("tipoEvento", ea.getTipoEvento() != null ? ea.getTipoEvento().name() : null);
+	            eventoAvanzado.put("codigosError", ea.getCodigosError());
+	            eventoAvanzado.put("propiedades", ea.getPropiedades());
+	            eventoAvanzado.put("traza", ea.getTraza());
+	            eventoAvanzado.put("descripcion", ea.getDescripcion());
+	            params.put("f_eventoAvanzado", eventoAvanzado);
+	        }
 	    }
 	}
 
@@ -952,13 +957,18 @@ public final class SistramitApiComponentImpl implements SistramitApiComponent {
 			rFiltro.setTiposEventos( pFiltro.getTiposEventos().stream()
 							.map(TypeEvento::toString).collect(Collectors.toList()) );
 
-			rFiltro.setTiposErrores(pFiltro.getTiposErrores());
-			rFiltro.setTextoTraza(pFiltro.getTextoTraza());
-
-			rFiltro.setTiposFirma(pFiltro.getTiposFirma());
-            rFiltro.setTiposPago(pFiltro.getTiposPago());
-
 			rFiltro.setNumRegistro(pFiltro.getNumRegistro());
+
+			FiltroEventoAvanzado ea = pFiltro.getFiltroEventoAvanzado();
+			if (ea != null) {
+				Map<String, Object> eventoAvanzado = new HashMap<>();
+				eventoAvanzado.put("tipoEvento", ea.getTipoEvento() != null ? ea.getTipoEvento().name() : null);
+				eventoAvanzado.put("codigosError", ea.getCodigosError());
+				eventoAvanzado.put("propiedades", ea.getPropiedades());
+				eventoAvanzado.put("traza", ea.getTraza());
+				eventoAvanzado.put("descripcion", ea.getDescripcion());
+				rFiltro.setFiltroEventoAvanzado(eventoAvanzado);
+			}
 		
 		}
 

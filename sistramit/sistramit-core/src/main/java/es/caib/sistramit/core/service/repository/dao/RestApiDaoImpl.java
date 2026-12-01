@@ -49,6 +49,7 @@ import es.caib.sistramit.core.api.model.system.rest.interno.EventoAuditoriaTrami
 import es.caib.sistramit.core.api.model.system.rest.interno.EventoCM;
 import es.caib.sistramit.core.api.model.system.rest.interno.FicheroPersistenciaAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroEventoAuditoria;
+import es.caib.sistramit.core.api.model.system.rest.interno.FiltroEventoAvanzado;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPaginacion;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPagoAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPerdidaClave;
@@ -749,6 +750,62 @@ public final class RestApiDaoImpl implements RestApiDao {
 		return result;
 	}
 
+	/**
+	 * Aplica al predicado los criterios del filtro de evento avanzado. Las
+	 * propiedades se buscan en el JSON de LOG_EVEDET; los eventos ERROR no tienen
+	 * propiedades, por lo que se ignoran cuando el tipo es ERROR.
+	 */
+	private Predicate appendFiltroEventoAvanzado(final CriteriaBuilder builder,
+			final Root<HEventoAuditoria> tableE, final Predicate pPredicate,
+			final FiltroEventoAvanzado pFiltro) {
+
+		if (pFiltro == null) {
+			return pPredicate;
+		}
+
+		Predicate predicate = pPredicate;
+		final boolean esError = TypeEvento.ERROR.equals(pFiltro.getTipoEvento());
+
+		if (pFiltro.getTipoEvento() != null) {
+			predicate = builder.and(predicate,
+					builder.equal(tableE.get("tipo"), pFiltro.getTipoEvento().toString()));
+		}
+
+		if (CollectionUtils.isNotEmpty(pFiltro.getCodigosError())) {
+			predicate = builder.and(predicate, tableE.get("codigoError").in(pFiltro.getCodigosError()));
+		}
+
+		if (StringUtils.isNotBlank(pFiltro.getDescripcion())) {
+			predicate = builder.and(predicate, builder.like(builder.upper(tableE.get("descripcion")),
+					"%" + escapeLike(pFiltro.getDescripcion().toUpperCase()) + "%", LIKE_ESCAPE));
+		}
+
+		if (StringUtils.isNotBlank(pFiltro.getTraza())) {
+			predicate = builder.and(predicate, builder.like(builder.upper(tableE.get("trazaError")),
+					"%" + escapeLike(pFiltro.getTraza().toUpperCase()) + "%", LIKE_ESCAPE));
+		}
+
+		if (!esError && pFiltro.getPropiedades() != null && !pFiltro.getPropiedades().isEmpty()) {
+			// Los eventos con propiedades no son ERROR
+			predicate = builder.and(predicate, builder.notEqual(tableE.get("tipo"), TypeEvento.ERROR.toString()));
+
+			for (final Map.Entry<String, String> prop : pFiltro.getPropiedades().entrySet()) {
+				// Formato JSON de LOG_EVEDET: "clave":"valor"
+				final String patron = "%\"" + escapeLike(prop.getKey()) + "\":\""
+						+ escapeLike(prop.getValue() != null ? prop.getValue() : "") + "\"%";
+				predicate = builder.and(predicate, builder.like(tableE.get("detalle"), patron, LIKE_ESCAPE));
+			}
+		}
+
+		return predicate;
+	}
+
+	private static final char LIKE_ESCAPE = '\\';
+
+	private static String escapeLike(final String pValor) {
+		return pValor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+	}
+
 	private <T> CriteriaQuery<T> retrieveByAreasCriteria(final FiltroEventoAuditoria pFiltroBusqueda,
 			final Class<T> pTipo, final boolean pCount) {
 
@@ -761,6 +818,7 @@ public final class RestApiDaoImpl implements RestApiDao {
 		final Join<HEventoAuditoria, HSesionTramitacion> p = tableE.join("sesionTramitacion");
 
 		Predicate predicate = builder.equal(tableE.get("sesionTramitacion"), tableT.get("sesionTramitacion"));
+		predicate = appendFiltroEventoAvanzado(builder, tableE, predicate, pFiltroBusqueda.getFiltroEventoAvanzado());
 
 		if (CollectionUtils.isNotEmpty(pFiltroBusqueda.getListaAreas())) {
 			predicate = builder.and(predicate, tableT.get("idArea").in(pFiltroBusqueda.getListaAreas()));
@@ -850,55 +908,6 @@ public final class RestApiDaoImpl implements RestApiDao {
 		if (StringUtils.isNoneBlank(pFiltroBusqueda.getIdProcedimientoCP())) {
 			predicate = builder.and(predicate,
 					builder.like(tableT.get("idProcedimientoCP"), "%" + pFiltroBusqueda.getIdProcedimientoCP() + "%"));
-		}
-
-		if(pFiltroBusqueda.getTiposErrores() != null) {
-			predicate = builder.and(predicate, tableE.get("codigoError").in(pFiltroBusqueda.getTiposErrores()));
-		}
-
-		if (pFiltroBusqueda.getTiposFirma() != null && !pFiltroBusqueda.getTiposFirma().isEmpty()) {
-		    List<Predicate> predicatesFirma = new ArrayList<>();
-
-		    for (String firma : pFiltroBusqueda.getTiposFirma()) {
-		        String jsonPattern;
-
-		        if ("Autofirm@".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Autofirm@%\"%";
-		        }
-		        // Agrupación para Firma Ágil (cubre español y catalán omitiendo la tilde en el Like)
-		        else if ("Firma Ágil".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Firma%gil%\"%";
-		        }
-		        // Agrupación para Clave Firma
-		        else if ("Clave Firma".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Clave%\"%";
-		        }
-		        else {
-		            // Para el resto de métodos, búsqueda exacta
-		            jsonPattern = "%\"FIRMETODO\":\"" + firma + "\"%";
-		        }
-
-		        predicatesFirma.add(builder.like(tableE.get("detalle"), jsonPattern));
-		    }
-
-		    predicate = builder.and(predicate, builder.or(predicatesFirma.toArray(new Predicate[0])));
-		}
-
-        if (pFiltroBusqueda.getTiposPago() != null && !pFiltroBusqueda.getTiposPago().isEmpty()) {
-            List<Predicate> predicatesPago = new ArrayList<>();
-
-            for (String pago : pFiltroBusqueda.getTiposPago()) {
-                // "PAGMET":"Valor"
-                String jsonPattern = "%\"PAGMET\":\"" + pago + "\"%";
-
-                predicatesPago.add(builder.like(tableE.get("detalle"), jsonPattern));
-            }
-
-            predicate = builder.and(predicate, builder.or(predicatesPago.toArray(new Predicate[0])));
-        }
-
-		if(pFiltroBusqueda.getTextoTraza() != null) {
-			predicate = builder.and(predicate, builder.like(tableE.get("trazaError"), "%" + pFiltroBusqueda.getTextoTraza() + "%"));
 		}
 
 		query.where(predicate);
@@ -1049,6 +1058,7 @@ public final class RestApiDaoImpl implements RestApiDao {
 		final Root<HEventoAuditoria> tableE = query.from(HEventoAuditoria.class);
 
 		Predicate predicate = builder.isNull(tableE.get("sesionTramitacion"));
+		predicate = appendFiltroEventoAvanzado(builder, tableE, predicate, pFiltroBusqueda.getFiltroEventoAvanzado());
 
 		if (pFiltroBusqueda.getFechaDesde() != null) {
 			predicate = builder.and(predicate,
@@ -1073,61 +1083,10 @@ public final class RestApiDaoImpl implements RestApiDao {
 			}
 		}
 
-		if(pFiltroBusqueda.getTiposErrores() != null) {
-			predicate = builder.and(predicate, tableE.get("codigoError").in(pFiltroBusqueda.getTiposErrores()));
-		}
-
-		if (pFiltroBusqueda.getTiposFirma() != null && !pFiltroBusqueda.getTiposFirma().isEmpty()) {
-		    List<Predicate> predicatesFirma = new ArrayList<>();
-
-		    for (String firma : pFiltroBusqueda.getTiposFirma()) {
-		        String jsonPattern;
-
-		        if ("Autofirm@".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Autofirm@%\"%";
-		        }
-		        // Agrupación para Firma Ágil (cubre español y catalán omitiendo la tilde en el Like)
-		        else if ("Firma Ágil".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Firma%gil%\"%";
-		        }
-		        // Agrupación para Clave Firma
-		        else if ("Clave Firma".equals(firma)) {
-		            jsonPattern = "%\"FIRMETODO\":\"%Clave%\"%";
-		        }
-		        else {
-		            // Para el resto de métodos, búsqueda exacta
-		            jsonPattern = "%\"FIRMETODO\":\"" + firma + "\"%";
-		        }
-
-		        predicatesFirma.add(builder.like(tableE.get("detalle"), jsonPattern));
-		    }
-
-		    predicate = builder.and(predicate, builder.or(predicatesFirma.toArray(new Predicate[0])));
-		}
-
-        if (pFiltroBusqueda.getTiposPago() != null && !pFiltroBusqueda.getTiposPago().isEmpty()) {
-            List<Predicate> predicatesPago = new ArrayList<>();
-
-            for (String pago : pFiltroBusqueda.getTiposPago()) {
-                // "PAGMET":"Valor"
-                String jsonPattern = "%\"PAGMET\":\"" + pago + "\"%";
-
-                predicatesPago.add(builder.like(tableE.get("detalle"), jsonPattern));
-            }
-
-            predicate = builder.and(predicate, builder.or(predicatesPago.toArray(new Predicate[0])));
-        }
-
 		if (StringUtils.isNotBlank(pFiltroBusqueda.getNumRegistro())) {
 			String jsonPattern = "%\"NUMREG\":\"" + pFiltroBusqueda.getNumRegistro() + "\"%";
 			predicate = builder.and(predicate, builder.like(tableE.get("detalle"), jsonPattern));
 		}
-
-		if(pFiltroBusqueda.getTextoTraza() != null) {
-			predicate = builder.and(predicate, builder.like(tableE.get("trazaError"), "%" + pFiltroBusqueda.getTextoTraza() + "%"));
-		}
-
-
 
 		query.where(predicate);
 
@@ -2928,67 +2887,31 @@ public final class RestApiDaoImpl implements RestApiDao {
 	    return query.getResultList();
 	}
 
-	@Override
-	public List<String> listarMetodosFirma(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-	    List<String> resultado = new ArrayList<>();
-	    List<String> codigosBD = new ArrayList<>();
-
-	    if ("FIRMA_FIN_OK".equals(tipoEvento)) codigosBD.add("TR_SGO");
-	    else if ("FIRMA_FIN_KO".equals(tipoEvento)) codigosBD.add("TR_SGX");
-	    else { codigosBD.add("TR_SGO"); codigosBD.add("TR_SGX"); }
-
-	    StringBuilder sql = new StringBuilder();
-	    sql.append("SELECT f.LOG_EVEDET FROM STT_LOGINT f ");
-	    sql.append("INNER JOIN STT_SESION s ON f.LOG_CODSES = s.SES_CODIGO ");
-	    sql.append("LEFT JOIN STT_TRAPER t ON s.SES_CODIGO = t.TRP_CODSTR ");
-	    sql.append("WHERE f.LOG_EVETIP IN (:codigos) AND f.LOG_EVEDET IS NOT NULL ");
-	    sql.append("AND UPPER(f.LOG_EVEDET) LIKE '%FIRMETODO%' ");
-
-	    Map<String, Object> params = new HashMap<>();
-	    params.put("codigos", codigosBD);
-	    appendFiltrosAuditoria(sql, pFiltro, params, false);
-
-	    Query query = entityManager.createNativeQuery(sql.toString());
-	    String sqlFinal = sql.toString();
-	    params.forEach((k, v) -> {
-	        if (sqlFinal.contains(":" + k)) {
-	            query.setParameter(k, v);
-	        }
-	    });
-
-	    List<Object> lista = query.getResultList();
-	    for (Object obj : lista) {
-	    	String json = extraerStringSeguro(obj);
-            String valor = extraerValorJson(json, "\"FIRMETODO\":\"");
-            if (valor != null && !valor.isEmpty()) {
-            	if (valor.contains("Autofirm@")) valor = "Autofirm@";
-                else if (valor.contains("Firma") && (valor.contains("gil") || valor.contains("Àgil") || valor.contains("Ágil"))) valor = "Firma Ágil";
-                else if (valor.toUpperCase().contains("CLAVE")) valor = "Clave Firma";
-
-                if (!resultado.contains(valor)) resultado.add(valor);
-            }
-	    }
-	    Collections.sort(resultado);
-        return resultado;
-    }
-
     @Override
-    public List<String> listarMetodosPago(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-        List<String> codigosBD = new ArrayList<>();
-        if ("PAGO_ELECTRONICO_VERIFICADO".equals(tipoEvento)) codigosBD.add("TR_PAE");
-        else if ("PAGO_ELECTRONICO_NO_VERIFICADO".equals(tipoEvento)) codigosBD.add("TR_PAN");
-        else if ("PAGO_CANCELADO".equals(tipoEvento)) codigosBD.add("TR_PAC");
-        else { codigosBD.add("TR_PAE"); codigosBD.add("TR_PAN"); codigosBD.add("TR_PAC"); }
-
+    public List<String> listarDetallesEventoAuditoria(List<String> codigosEvento, String clavePropiedad,
+            FiltroEventoAuditoria pFiltro, int limite) {
         StringBuilder sql = new StringBuilder();
-        sql.append("SELECT f.LOG_EVETIP, f.LOG_EVEDET FROM STT_LOGINT f ");
-        sql.append("INNER JOIN STT_SESION s ON f.LOG_CODSES = s.SES_CODIGO ");
+        sql.append("SELECT r.LOG_EVEDET FROM (");
+        sql.append("SELECT f.LOG_EVEDET FROM STT_LOGINT f ");
+        sql.append("LEFT JOIN STT_SESION s ON f.LOG_CODSES = s.SES_CODIGO ");
         sql.append("LEFT JOIN STT_TRAPER t ON s.SES_CODIGO = t.TRP_CODSTR ");
-        sql.append("WHERE f.LOG_EVETIP IN (:codigos) AND f.LOG_EVEDET LIKE '%\"PAGMET\":\"%' ");
+        sql.append("WHERE f.LOG_EVETIP IN (:codigos) AND f.LOG_EVEDET IS NOT NULL ");
 
         Map<String, Object> params = new HashMap<>();
-        params.put("codigos", codigosBD);
-        appendFiltrosAuditoria(sql, pFiltro, params, false);
+        params.put("codigos", codigosEvento);
+        if (StringUtils.isNotBlank(clavePropiedad)) {
+            sql.append("AND f.LOG_EVEDET LIKE :patronClave ");
+            params.put("patronClave", "%\"" + clavePropiedad + "\":%");
+        }
+        // Eventos de plataforma no tienen sesion ni tramite: sin filtro de areas
+        final boolean esPlataforma = pFiltro != null && pFiltro.isErrorPlataforma();
+        if (esPlataforma) {
+            sql.append("AND s.SES_CODIGO IS NULL ");
+        }
+        appendFiltrosAuditoria(sql, pFiltro, params, esPlataforma);
+        // Oracle 11g: limitar con ROWNUM sobre una subconsulta ordenada
+        sql.append("ORDER BY f.LOG_EVEFEC DESC) r WHERE ROWNUM <= :limite");
+        params.put("limite", limite);
 
         Query query = entityManager.createNativeQuery(sql.toString());
         String sqlFinal = sql.toString();
@@ -2999,17 +2922,10 @@ public final class RestApiDaoImpl implements RestApiDao {
         });
 
         List<String> resultado = new ArrayList<>();
-        List<Object[]> filas = query.getResultList();
-        for (Object[] fila : filas) {
-            String json = extraerStringSeguro(fila[1]); // fila[1] es LOG_EVEDET
-            String valor = extraerValorJson(json, "\"PAGMET\":\"");
-            if (valor != null && !valor.isEmpty()) {
-                if (valor.toUpperCase().contains("MOCK")) valor = "TR_PAE".equals(fila[0]) ? "TPV Virtual (Simulado)" : "TPV Error (Simulado)";
-
-                if (!resultado.contains(valor)) resultado.add(valor);
-            }
+        List<Object> filas = query.getResultList();
+        for (Object fila : filas) {
+            resultado.add(extraerStringSeguro(fila));
         }
-        Collections.sort(resultado);
         return resultado;
     }
 
@@ -3102,28 +3018,5 @@ public final class RestApiDaoImpl implements RestApiDao {
 	            sql.append(" AND 1 = 0 ");
 	        }
 	    }
-	}
-
-	private String extraerValorJson(String json, String clave) {
-	    if (json == null) return null;
-	    String jsonUpper = json.toUpperCase();
-	    String claveUpper = clave.toUpperCase();
-
-	    try {
-	        int inicioClave = jsonUpper.indexOf(claveUpper);
-	        if (inicioClave != -1) {
-	            // Buscamos el inicio del valor
-	            int inicioValor = json.indexOf(":", inicioClave) + 2;
-	            // Buscamos la comilla de cierre
-	            int finValor = json.indexOf("\"", inicioValor);
-
-	            if (finValor > inicioValor) {
-	                return json.substring(inicioValor, finValor);
-	            }
-	        }
-	    } catch (Exception e) {
-	        // Si el JSON está mal formado, devolvemos null
-	    }
-	    return null;
 	}
 }

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="#{sessionBean.lang}"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:f="http://java.sun.com/jsf/core"
+      xmlns:h="http://java.sun.com/jsf/html"
+      xmlns:p="http://primefaces.org/ui">
+<f:view locale="#{sessionBean.locale}" encoding="UTF-8" contentType="text/html">
+    <f:metadata>
+        <f:viewAction action="#{dialogResumenDiario.init(param.MODO_ACCESO)}" onPostback="false" />
+    </f:metadata>
+    <h:head>
+        <title>#{msg['dialogResumenDiario.titulo']}</title>
+        <h:outputScript library="primefaces-custom" name="calendar_es.js" />
+        <h:outputScript library="primefaces-custom" name="calendar_ca.js" />
+        <h:outputStylesheet library="webjars" name="primeflex/3.3.1/primeflex.min.css" target="head" />
+        <style type="text/css">
+            .rd-dialog-header-source {
+                display: none;
+            }
+            .rd-section {
+                background: #fff;
+                border: 1px solid #d7d7d7;
+                border-radius: 4px;
+                margin-bottom: 8px;
+                overflow: hidden;
+            }
+            .rd-section-header {
+                background: #fff;
+                border-bottom: 1px solid #e5e7eb;
+                color: #000;
+                padding: 7px 10px;
+            }
+            .rd-section-icon {
+                align-items: center;
+                background: transparent;
+                color: #000;
+                display: inline-flex;
+                flex-shrink: 0;
+                font-size: 13px;
+                height: 18px;
+                justify-content: center;
+                width: 18px;
+            }
+            .rd-section-title {
+                color: #000;
+                display: block;
+                font-weight: 700;
+                margin-bottom: 2px;
+            }
+            .rd-section-description {
+                color: #6b7280;
+                display: block;
+            }
+            .rd-fields {
+                padding: 8px 12px;
+            }
+            .rd-row {
+                border-bottom: 1px solid #e5e7eb;
+                min-height: 41px;
+            }
+            .rd-row:last-child {
+                border-bottom: none;
+            }
+            .rd-label {
+                color: #333;
+                font-weight: 600;
+            }
+            .rd-input.ui-inputtext,
+            .rd-select.ui-selectonemenu {
+                box-sizing: border-box;
+                height: 28px;
+                max-width: 100%;
+            }
+            .rd-input.ui-inputtext {
+                border: 1px solid #c5c5c5;
+                border-radius: 2px;
+                box-shadow: none;
+                padding: 0 8px;
+                width: 100%;
+            }
+            .rd-dialog .rd-time-calendar input,
+            .rd-dialog input.rd-time-input {
+                box-sizing: border-box;
+                font-family: inherit;
+                height: 28px !important;
+                padding: 0 4px 0 8px !important;
+                width: 44px !important;
+            }
+            .rd-time-row .rd-hint {
+                margin-top: 0;
+            }
+            .rd-disabled.ui-inputtext {
+                background: #f5f5f5;
+                color: #8b929b;
+            }
+            .rd-description {
+                color: #1f2937;
+            }
+            .rd-switch {
+                display: inline-block;
+                height: 20px;
+                position: relative;
+                width: 36px;
+            }
+            .rd-switch input {
+                height: 0;
+                opacity: 0;
+                width: 0;
+            }
+            .rd-switch-slider {
+                background: #9ca3af;
+                border-radius: 20px;
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+            }
+            .rd-switch-slider:before {
+                background: #fff;
+                border-radius: 50%;
+                bottom: 3px;
+                box-shadow: 0 1px 3px rgba(0,0,0,.25);
+                content: "";
+                height: 14px;
+                position: absolute;
+                left: 3px;
+                width: 14px;
+            }
+            .rd-switch input:checked + .rd-switch-slider {
+                background: #007fff;
+            }
+            .rd-switch input:checked + .rd-switch-slider:before {
+                transform: translateX(16px);
+            }
+            .rd-switch input:focus-visible + .rd-switch-slider {
+                outline: 2px solid #495057;
+                outline-offset: 2px;
+            }
+            .rd-field {
+                min-width: 0;
+            }
+            .rd-field .rd-label {
+                display: block;
+                margin-bottom: 5px;
+            }
+            .rd-hint {
+                color: #6b7280;
+                display: block;
+                margin-top: 4px;
+            }
+            .rd-select.ui-selectonemenu {
+                border: 1px solid #c5c5c5;
+                border-radius: 2px;
+                box-shadow: none;
+                width: 100% !important;
+            }
+            .rd-select .ui-selectonemenu-label {
+                line-height: 26px;
+                padding-left: 9px;
+            }
+            .rd-select .ui-selectonemenu-trigger {
+                align-items: center;
+                display: flex;
+                justify-content: center;
+                width: 2rem;
+            }
+            .rd-info {
+                background: #eff6ff;
+                border: 1px solid #bfdbfe;
+                border-radius: 2px;
+                color: #1d4ed8;
+                margin: 8px 12px 10px;
+                padding: 8px 10px;
+            }
+            .rd-info i {
+                color: #2563eb;
+                flex-shrink: 0;
+                font-size: 14px;
+                margin-top: 1px;
+            }
+            .rd-info-title {
+                display: block;
+                font-weight: 700;
+                margin-bottom: 3px;
+            }
+            .rd-toolbar .ui-toolbar {
+                background: #f5f5f5;
+                border-bottom: none;
+                border-left: none;
+                border-radius: 0;
+                border-right: none;
+                border-top: 1px solid #d7d7d7;
+                padding: 8px 18px;
+            }
+        </style>
+    </h:head>
+    <h:body>
+        <f:facet name="last">
+            <h:outputStylesheet library="css" name="style.css" />
+            <h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/solid.min-jsf.css" />
+            <h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/fontawesome.min-jsf.css" />
+            <h:outputStylesheet library="webjars" name="font-awesome/5.9.0/css/v4-shims.min-jsf.css" />
+        </f:facet>
+
+        <p:outputPanel id="customheader" layout="block" styleClass="rd-dialog-header-source">
+            <h:outputText value="#{msg['dialogResumenDiario.titulo']}" styleClass="rd-dialog-header-title" />
+            <h:outputText value="#{msg['dialogResumenDiario.descripcionCabecera']}" styleClass="rd-dialog-header-description" />
+        </p:outputPanel>
+        <h:form id="resumenDiarioForm">
+            <p:growl id="growlDialog" showDetail="true" />
+            <div class="rd-dialog">
+                    <div class="rd-section">
+                        <div class="rd-section-header flex align-items-center gap-2">
+                            <span class="rd-section-icon"><i class="fa fa-cog"></i></span>
+                            <div>
+                                <span class="rd-section-title">#{msg['dialogResumenDiario.datosGenerales']}</span>
+                                <span class="rd-section-description">#{msg['dialogResumenDiario.descripcionDatosGenerales']}</span>
+                            </div>
+                        </div>
+                        <div class="rd-fields">
+                            <div class="rd-row grid formgrid align-items-center">
+                                <span class="rd-label col-12 md:col-3">#{msg['dialogResumenDiario.nombre']}</span>
+                                <div class="col-12 md:col-9">
+                                    <p:inputText id="nombre" value="#{msg['dialogResumenDiario.titulo']}" readonly="true" styleClass="rd-input rd-disabled" />
+                                </div>
+                            </div>
+                            <div class="rd-row grid formgrid align-items-center">
+                                <span class="rd-label col-12 md:col-3">#{msg['dialogResumenDiario.descripcion']}</span>
+                                <span class="rd-description col-12 md:col-9">#{msg['dialogResumenDiario.descripcionInforme']}</span>
+                            </div>
+                            <div class="rd-row grid formgrid align-items-center">
+                                <p:outputLabel for="horaEnvio" value="#{msg['dialogResumenDiario.horaEnvio']}" styleClass="rd-label col-12 md:col-3" />
+                                <div class="rd-time-row col-12 md:col-9 flex align-items-center gap-2">
+                                    <p:calendar id="horaEnvio" value="#{dialogResumenDiario.horaEnvio}" pattern="HH:mm" timeOnly="true"
+                                                locale="#{sessionBean.locale}" required="true" requiredMessage="#{msg['error.horaEnvioRD']}"
+                                                styleClass="rd-time-calendar" inputStyleClass="rd-time-input" />
+                                    <span class="rd-hint">#{msg['dialogResumenDiario.descripcionHoraEnvio']}</span>
+                                </div>
+                            </div>
+                            <div class="rd-row grid formgrid align-items-center">
+                                <h:outputLabel for="checkActivo" value="#{msg['dialogResumenDiario.estado']}" styleClass="rd-label col-12 md:col-3" />
+                                <div class="col-12 md:col-9 flex align-items-center gap-2">
+                                    <h:outputLabel for="checkActivo" styleClass="rd-switch">
+                                        <h:selectBooleanCheckbox id="checkActivo" value="#{dialogResumenDiario.activo}">
+                                            <f:ajax execute="@this" render="estado" />
+                                        </h:selectBooleanCheckbox>
+                                        <span class="rd-switch-slider"></span>
+                                    </h:outputLabel>
+                                    <h:outputText id="estado" value="#{dialogResumenDiario.activo ? msg['viewConfiguracionAlertas.header.activo'] : msg['dialogResumenDiario.inactivo']}" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rd-section">
+                        <div class="rd-section-header flex align-items-center gap-2">
+                            <span class="rd-section-icon"><i class="fa fa-envelope-o"></i></span>
+                            <div>
+                                <span class="rd-section-title">#{msg['dialogResumenDiario.destinatarios']}</span>
+                                <span class="rd-section-description">#{msg['dialogResumenDiario.descripcionDestinatarios']}</span>
+                            </div>
+                        </div>
+                        <div class="rd-fields">
+                            <div class="grid formgrid">
+                                <div class="rd-field field ui-fluid col-12 lg:col-8">
+                                    <span class="rd-label">#{msg['dialogResumenDiario.listaEmails']}</span>
+                                    <p:inputText id="emails" value="#{dialogResumenDiario.emails}" maxlength="1024" styleClass="rd-input"
+                                                 required="true" requiredMessage="#{msg['error.email.vacio']}" />
+                                    <span class="rd-hint">#{msg['dialogResumenDiario.descripcionListaEmails']}</span>
+                                </div>
+                                <div class="rd-field field ui-fluid col-12 lg:col-4">
+                                    <span class="rd-label">#{msg['dialogResumenDiario.idiomaInforme']}</span>
+                                    <p:selectOneMenu id="idioma" value="#{dialogResumenDiario.idioma}" styleClass="rd-select" required="true">
+                                        <f:selectItems value="#{dialogResumenDiario.idiomas}" var="lang" itemValue="#{lang}" itemLabel="#{msg[lang]}" />
+                                    </p:selectOneMenu>
+                                    <span class="rd-hint">#{msg['dialogResumenDiario.descripcionIdiomaInforme']}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="rd-info flex align-items-start gap-2">
+                            <i class="fa fa-info-circle"></i>
+                            <div>
+                                <span class="rd-info-title">#{msg['dialogResumenDiario.informacion']}</span>
+                                <span>#{msg['dialogResumenDiario.descripcionInformacion']}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p:outputPanel styleClass="rd-toolbar">
+                        <p:toolbar>
+                            <f:facet name="right">
+                                <p:outputPanel styleClass="confirmar_botonera flex flex-wrap justify-content-end gap-2">
+                                    <p:commandButton value="#{msg['botones.aceptar']}" actionListener="#{dialogResumenDiario.aceptar}"
+                                                     process="@form" update="@form" icon="fa fa-save" styleClass="ui-button-sm boton-azul" />
+                                    <p:commandButton value="#{msg['botones.cancelar']}" actionListener="#{dialogResumenDiario.cancelar}" process="@this"
+                                                     icon="fa fa-times" styleClass="ui-button-sm ui-button-secondary" />
+                                    <p:commandButton id="btnHelp" value="#{msg['botones.ayuda']}" actionListener="#{dialogResumenDiario.ayuda}" process="@this"
+                                                     icon="fa fa-question-circle" styleClass="ui-button-sm" />
+                                </p:outputPanel>
+                            </f:facet>
+                        </p:toolbar>
+                    </p:outputPanel>
+            </div>
+        </h:form>
+    </h:body>
+</f:view>
+</html>

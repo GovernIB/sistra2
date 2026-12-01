@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+	<link rel="stylesheet" href="AyudaServlet?css=ayuda" type="text/css" />
+</head>
+<body>
+<h1 class="stgH1">FILTRO AVANZADO DE EVENTOS</h1>
+<p>
+En el diálogo de '<i>Filtro avanzado</i>' se pueden definir de forma detallada las condiciones que deben cumplir los eventos o errores que se desean consultar. Al seleccionar un tipo de evento en el desplegable superior, la ventana se reconfigura automáticamente para mostrar los criterios de filtrado disponibles en cada caso.
+</p>
+
+<h2 class="stgH2">CRITERIOS DE FILTRADO:</h2>
+<ul>
+	<li><span class="nombreCampo">1. Evento (obligatorio):</span> Selector desplegable en el que se debe indicar el tipo de evento sobre el que se aplicará el filtro (ej.: inicio del trámite, registro del trámite, pago, firma o error). Junto al selector se muestra un cuadro informativo que detalla las posibilidades de filtrado según la opción elegida. Una vez seleccionado un evento, se habilitan los criterios opcionales específicos según su tipología:</li>
+	<li><span class="nombreCampo">Criterios para eventos generales (distintos de Error):</span> Cuando el evento seleccionado no es de tipo error, se muestran las siguientes secciones opcionales:
+		<ul class="detalle">
+			<li><span class="nombreCampo">2. Propiedades (opcional):</span> Marcando la casilla <i>Filtrar por propiedades</i> se permite acotar los eventos en función de sus propiedades asociadas. Todas las propiedades configuradas se aplican conjuntamente como condiciones lógicas <b>AND</b> (el evento debe cumplir todas ellas):
+				<ul class="detalle">
+					<li><span class="nombreCampo">Clave:</span> Selector desplegable editable con filtro de búsqueda que permite elegir una propiedad de la lista o introducir manualmente su código.</li>
+					<li><span class="nombreCampo">Valor:</span> Campo con autocompletado que sugiere los valores registrados para la clave seleccionada o permite escribir un valor libre.</li>
+					<li><span class="boton">Añadir propiedad:</span> Habilitado al activar <i>Filtrar por propiedades</i>, añade una nueva fila <i>Clave / Valor</i> a la lista de condiciones.</li>
+					<li><span class="boton">Eliminar:</span> Botón con icono de papelera situado a la derecha de cada fila que permite quitar dicha propiedad del filtro.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">3. Descripción (opcional):</span> Marcando la casilla <i>Filtrar por descripción</i> se habilita un campo de texto libre que permite buscar coincidencias dentro de la descripción del evento.</li>
+		</ul>
+	</li>
+	<li><span class="nombreCampo">Criterios para eventos de error (ERROR - Error):</span> Cuando se selecciona el evento de tipo error, los filtros de propiedades no están disponibles y se habilitan en su lugar condiciones específicas para la localización de errores:
+		<ul class="detalle">
+			<li><span class="nombreCampo">2. Error (opcional):</span> Marcando la casilla <i>Filtrar por error</i> se puede filtrar por uno o varios códigos de error o excepción específicos asociados al evento:
+				<ul class="detalle">
+					<li><span class="boton">Añadir error:</span> Habilitado al activar <i>Filtrar por error</i>, abre una ventana de selección con el listado de códigos de error disponibles. Desde esta ventana es posible filtrar la lista en tiempo real mediante el buscador de texto superior, emplear los botones <span class="boton">Marcar todos</span> y <span class="boton">Desmarcar todos</span> sobre los errores listados, marcar los códigos deseados y pulsar <span class="boton">Aceptar</span> para incorporarlos al filtro (o <span class="boton">Cancelar</span> para descartar la selección).</li>
+					<li><span class="boton">Eliminar:</span> Botón con icono de papelera situado junto a cada código añadido que permite retirarlo de la lista de errores seleccionados.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">3. Traza (opcional):</span> Marcando la casilla <i>Filtrar por traza</i> se habilita un área de texto libre que permite buscar eventos de error cuya traza técnica contenga el texto introducido.</li>
+			<li><span class="nombreCampo">4. Descripción (opcional):</span> Marcando la casilla <i>Filtrar por descripción</i> se habilita un área de texto libre para localizar coincidencias en la descripción asociada al error.</li>
+		</ul>
+	</li>
+</ul>
+
+<h2 class="stgH2">OPERATIVA:</h2>
+<ul>
+	<li><span class="boton">Aceptar:</span> Confirma y aplica las condiciones definidas en el filtro avanzado, cerrando el diálogo y trasladando los criterios a la consulta.</li>
+	<li><span class="boton">Cancelar:</span> Cierra el diálogo descartando los cambios realizados.</li>
+	<li><span class="boton">Ayuda:</span> Abre esta ventana de ayuda con la descripción funcional del diálogo.</li>
+</ul>
+</body>
+</html>

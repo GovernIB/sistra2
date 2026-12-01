@@ -17,6 +17,7 @@ import es.caib.sistramit.core.api.model.system.rest.interno.EventoCM;
 import es.caib.sistramit.core.api.model.system.rest.interno.FicheroAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FicheroPersistenciaAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroEventoAuditoria;
+import es.caib.sistramit.core.api.model.system.types.TypeDatoFiltroEvento;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPaginacion;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPagoAuditoria;
 import es.caib.sistramit.core.api.model.system.rest.interno.FiltroPerdidaClave;
@@ -206,12 +207,9 @@ public class RestApiInternaServiceImpl implements RestApiInternaService {
 	}
 
 	@Override
-	public List<String> listarMetodosFirma(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-		return restApiInternaComponent.listarMetodosFirma(tipoEvento, pFiltro);
-	}
-
-	@Override
-	public List<String> listarMetodosPago(String tipoEvento, FiltroEventoAuditoria pFiltro) {
-		return restApiInternaComponent.listarMetodosPago(tipoEvento, pFiltro);
+	public List<String> listarValoresFiltroEvento(String tipoEvento, TypeDatoFiltroEvento tipoDato,
+			String clavePropiedad, FiltroEventoAuditoria filtroAuditoria) {
+		return restApiInternaComponent.listarValoresFiltroEvento(tipoEvento, tipoDato, clavePropiedad,
+				filtroAuditoria);
 	}
 }

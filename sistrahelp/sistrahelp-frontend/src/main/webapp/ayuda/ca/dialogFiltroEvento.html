@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+	<link rel="stylesheet" href="AyudaServlet?css=ayuda" type="text/css" />
+</head>
+<body>
+<h1 class="stgH1">FILTRE AVANÇAT D'ESDEVENIMENTS</h1>
+<p>
+Al diàleg de '<i>Filtre avançat</i>' es poden definir de manera detallada les condicions que han de complir els esdeveniments o errors que es volen consultar. En seleccionar un tipus d'esdeveniment al desplegable superior, la finestra es reconfigura automàticament per mostrar els criteris de filtratge disponibles en cada cas.
+</p>
+
+<h2 class="stgH2">CRITERIS DE FILTRATGE:</h2>
+<ul>
+	<li><span class="nombreCampo">1. Esdeveniment (obligatori):</span> Selector desplegable en el qual s'ha d'indicar el tipus d'esdeveniment sobre el qual s'aplicarà el filtre (ex.: inici del tràmit, registre del tràmit, pagament, signatura o error). Al costat del selector es mostra un quadre informatiu que detalla les possibilitats de filtratge segons l'opció triada. Un cop seleccionat un esdeveniment, s'habiliten els criteris opcionals específics segons la seva tipologia:</li>
+	<li><span class="nombreCampo">Criteris per a esdeveniments generals (diferents d'Error):</span> Quan l'esdeveniment seleccionat no és de tipus error, es mostren les seccions opcionals següents:
+		<ul class="detalle">
+			<li><span class="nombreCampo">2. Propietats (opcional):</span> Marcant la casella <i>Filtrar per propietats</i> es permet acotar els esdeveniments en funció de les seves propietats associades. Totes les propietats configurades s'apliquen conjuntament com a condicions lògiques <b>AND</b> (l'esdeveniment ha de complir totes elles):
+				<ul class="detalle">
+					<li><span class="nombreCampo">Clau:</span> Selector desplegable editable amb filtre de cerca que permet triar una propietat de la llista o introduir manualment el seu codi.</li>
+					<li><span class="nombreCampo">Valor:</span> Camp amb autocompletat que suggereix els valors registrats per a la clau seleccionada o permet escriure un valor lliure.</li>
+					<li><span class="boton">Afegir propietat:</span> Habilitat en activar <i>Filtrar per propietats</i>, afegeix una nova fila <i>Clau / Valor</i> a la llista de condicions.</li>
+					<li><span class="boton">Eliminar:</span> Botó amb icona de paperera situat a la dreta de cada fila que permet llevar aquesta propietat del filtre.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">3. Descripció (opcional):</span> Marcant la casella <i>Filtrar per descripció</i> s'habilita un camp de text lliure que permet cercar coincidències dins la descripció de l'esdeveniment.</li>
+		</ul>
+	</li>
+	<li><span class="nombreCampo">Criteris per a esdeveniments d'error (ERROR - Error):</span> Quan se selecciona l'esdeveniment de tipus error, els filtres de propietats no estan disponibles i s'habiliten en el seu lloc condicions específiques per a la localització d'errors:
+		<ul class="detalle">
+			<li><span class="nombreCampo">2. Error (opcional):</span> Marcant la casella <i>Filtrar per error</i> es pot filtrar per un o diversos codis d'error o excepció específics associats a l'esdeveniment:
+				<ul class="detalle">
+					<li><span class="boton">Afegir error:</span> Habilitat en activar <i>Filtrar per error</i>, obre una finestra de selecció amb el llistat de codis d'error disponibles. Des d'aquesta finestra és possible filtrar la llista en temps real mitjançant el cercador de text superior, emprar els botons <span class="boton">Marcar tots</span> i <span class="boton">Desmarcar tots</span> sobre els errors llistats, marcar els codis desitjats i prémer <span class="boton">Acceptar</span> per incorporar-los al filtre (o <span class="boton">Cancel·lar</span> per descartar la selecció).</li>
+					<li><span class="boton">Eliminar:</span> Botó amb icona de paperera situat al costat de cada codi afegit que permet retirar-lo de la llista d'errors seleccionats.</li>
+				</ul>
+			</li>
+			<li><span class="nombreCampo">3. Traça (opcional):</span> Marcant la casella <i>Filtrar per traça</i> s'habilita una àrea de text lliure que permet cercar esdeveniments d'error la traça tècnica dels quals contingui el text introduït.</li>
+			<li><span class="nombreCampo">4. Descripció (opcional):</span> Marcant la casella <i>Filtrar per descripció</i> s'habilita una àrea de text lliure per localitzar coincidències en la descripció associada a l'error.</li>
+		</ul>
+	</li>
+</ul>
+
+<h2 class="stgH2">OPERATIVA:</h2>
+<ul>
+	<li><span class="boton">Acceptar:</span> Confirma i aplica les condicions definides al filtre avançat, tancant el diàleg i traslladant els criteris a la consulta.</li>
+	<li><span class="boton">Cancel·lar:</span> Tanca el diàleg descartant els canvis realitzats.</li>
+	<li><span class="boton">Ajuda:</span> Obre aquesta finestra d'ajuda amb la descripció funcional del diàleg.</li>
+</ul>
+</body>
+</html>

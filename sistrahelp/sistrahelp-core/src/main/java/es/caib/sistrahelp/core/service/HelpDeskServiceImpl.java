@@ -273,14 +273,8 @@ public class HelpDeskServiceImpl implements HelpDeskService {
 	}
 
 	@Override
-	@NegocioInterceptor
-	public List<String> obtenerListaMetodosFirma(String tipoEvento, Object filtro) {
-		return sistramitApiComponent.listarMetodosFirma(tipoEvento, filtro);
-	}
-
-	@Override
-	@NegocioInterceptor
-	public List<String> obtenerListaMetodosPago(String tipoEvento, Object filtro) {
-		return sistramitApiComponent.listarMetodosPago(tipoEvento, filtro);
+	public List<String> listarValoresFiltroEvento(String tipoEvento, String tipoDato, String clavePropiedad,
+			Object filtro) {
+		return sistramitApiComponent.listarValoresFiltroEvento(tipoEvento, tipoDato, clavePropiedad, filtro);
 	}
 }
